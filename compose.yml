@@ -1,0 +1,29 @@
+# Runs the site in its container, on http://localhost:9080.
+#   BUILD_COMMIT=$(git rev-parse HEAD) docker compose up --build -d
+# In production the container sits behind the reverse proxy, which ends TLS;
+# only the proxy needs to reach it. Inside the container nginx listens on 8080;
+# on the host the port is 9080, because 8080 is so often taken.
+services:
+  tools:
+    build:
+      context: .
+      args:
+        BUILD_COMMIT: ${BUILD_COMMIT:-}
+    image: hellhunter-tools:latest
+    restart: unless-stopped
+    ports:
+      # Another port on the host: TOOLS_PORT=9081 docker compose up -d
+      - "127.0.0.1:${TOOLS_PORT:-9080}:8080"
+    # The image needs nothing but a place for nginx's pid and temporary files.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3

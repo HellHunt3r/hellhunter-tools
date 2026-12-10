@@ -1,0 +1,84 @@
+# nginx on the server: ends TLS for the three names of the site and passes
+# everything to the container on 127.0.0.1:9080 (compose.yml). The container
+# decides what each name serves (nginx/site.conf).
+#
+#   tools.example.com        the site                 A and AAAA record
+#   ipv4.tools.example.com   What's my IP over IPv4   A record only
+#   ipv6.tools.example.com   What's my IP over IPv6   AAAA record only
+#
+# Install: copy to /etc/nginx/sites-available/hellhunter-tools.conf, replace
+# tools.example.com everywhere, link it into sites-enabled, then get one
+# certificate for the three names:
+#   certbot certonly --nginx -d tools.example.com -d ipv4.tools.example.com -d ipv6.tools.example.com
+# then `nginx -t` and `systemctl reload nginx`. See docs/DEPLOY.md.
+
+server {
+  listen 80;
+  listen [::]:80;
+  server_name tools.example.com ipv4.tools.example.com ipv6.tools.example.com;
+  return 301 https://$host$request_uri;
+}
+
+# The site.
+server {
+  listen 443 ssl;
+  listen [::]:443 ssl;
+  http2 on;
+  server_name tools.example.com;
+
+  ssl_certificate     /etc/letsencrypt/live/tools.example.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/tools.example.com/privkey.pem;
+  ssl_protocols TLSv1.2 TLSv1.3;
+  ssl_prefer_server_ciphers off;
+  ssl_session_cache shared:SSL:10m;
+  ssl_session_tickets off;
+
+  # One year; add "; preload" only once you are sure about HTTPS for good.
+  add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+  server_tokens off;
+  client_max_body_size 1k;
+
+  # Requests are written to nginx's normal access log (the server's default,
+  # usually /var/log/nginx/access.log), which is what tools such as fail2ban
+  # read. The container keeps no log of its own, so nothing is logged twice.
+
+  location / {
+    proxy_pass http://127.0.0.1:9080;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Connection "";
+    proxy_read_timeout 30s;
+  }
+}
+
+# What's my IP.
+server {
+  listen 443 ssl;
+  listen [::]:443 ssl;
+  http2 on;
+  server_name ipv4.tools.example.com ipv6.tools.example.com;
+
+  ssl_certificate     /etc/letsencrypt/live/tools.example.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/tools.example.com/privkey.pem;
+  ssl_protocols TLSv1.2 TLSv1.3;
+  ssl_prefer_server_ciphers off;
+  ssl_session_cache shared:SSL:10m;
+  ssl_session_tickets off;
+
+  add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+  server_tokens off;
+  client_max_body_size 1k;
+
+  location / {
+    proxy_pass http://127.0.0.1:9080;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    # Set, not added to: the container answers with this address, so a value
+    # the visitor sent under this name must not survive.
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header Connection "";
+    proxy_read_timeout 10s;
+  }
+}

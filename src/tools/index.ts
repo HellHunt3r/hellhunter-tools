@@ -1,0 +1,27 @@
+import type { ComponentType } from 'react'
+import { Base64Tool } from './Base64Tool'
+import { HashTool } from './HashTool'
+import { IpTool } from './IpTool'
+import { JsonTool } from './JsonTool'
+import { JwtTool } from './JwtTool'
+import { PasswordTool } from './PasswordTool'
+import { RandomTool } from './RandomTool'
+import { RegexTool } from './RegexTool'
+import { SubnetTool } from './SubnetTool'
+import { TimeTool } from './TimeTool'
+import { UuidTool } from './UuidTool'
+
+/** The page of every ready tool, by slug (src/lib/tools.ts). */
+export const TOOL_PAGES: Record<string, ComponentType> = {
+  uuid: UuidTool,
+  base64: Base64Tool,
+  hash: HashTool,
+  ip: IpTool,
+  jwt: JwtTool,
+  password: PasswordTool,
+  random: RandomTool,
+  subnet: SubnetTool,
+  time: TimeTool,
+  json: JsonTool,
+  regex: RegexTool,
+}
