@@ -94,8 +94,8 @@ describe('filterTools', () => {
 
   it('keeps only the tools with the tag, and counts the rest as hidden', () => {
     const { shown, hiddenByTag } = filterTools('', 'security')
-    expect(shown.map((t) => t.slug)).toEqual(['password', 'hash', 'jwt'])
-    expect(hiddenByTag).toBe(TOOLS.length - 3)
+    expect(shown.map((t) => t.slug)).toEqual(['password', 'hash', 'jwt', 'unicode'])
+    expect(hiddenByTag).toBe(TOOLS.length - 4)
   })
 
   it('needs the search and the tag to match', () => {
@@ -131,7 +131,9 @@ describe('resolveRoute', () => {
   })
 
   it('answers not found for planned tools and unknown paths', () => {
-    expect(resolveRoute('/diff')).toEqual({ page: 'notFound' })
+    const planned = [...TOOLS, { ...TOOLS[0], slug: 'planned', ready: false }]
+    expect(resolveRoute('/planned', planned)).toEqual({ page: 'notFound' })
+    expect(resolveRoute('/uuid', planned).page).toBe('tool')
     expect(resolveRoute('/nope')).toEqual({ page: 'notFound' })
   })
 })
@@ -139,7 +141,7 @@ describe('resolveRoute', () => {
 describe('pagePaths', () => {
   it('lists exactly the paths that resolve to a page', () => {
     expect(pagePaths()).toContain('/uuid')
-    expect(pagePaths()).not.toContain('/diff')
+    expect(pagePaths([...TOOLS, { ...TOOLS[0], slug: 'planned', ready: false }])).not.toContain('/planned')
     expect(new Set(pagePaths()).size).toBe(pagePaths().length)
     for (const path of pagePaths()) expect(resolveRoute(path).page).toBe(path === PRIVACY_PATH ? 'privacy' : 'tool')
   })

@@ -106,10 +106,10 @@ export const TOOLS: Tool[] = [
   {
     slug: 'subnet',
     name: 'Subnet calculator',
-    summary: 'Network, range, mask and host count for an address with a prefix.',
+    summary: 'Network, range, mask and host count for an address with a prefix, and whether an address is in a network.',
     group: 'Network',
     tags: ['linux'],
-    keywords: ['cidr', 'netmask', 'ipv4', 'ipv6'],
+    keywords: ['cidr', 'netmask', 'ipv4', 'ipv6', 'contains', 'in range', 'firewall', 'allow list'],
     ready: true,
   },
   {
@@ -169,11 +169,20 @@ export const TOOLS: Tool[] = [
   {
     slug: 'diff',
     name: 'Text diff',
-    summary: 'Compare two texts and see what changed.',
+    summary: 'Compare two texts line by line and see what was added, removed or changed.',
     group: 'Text and data',
     tags: ['developer', 'everyday'],
-    keywords: ['compare', 'difference'],
-    ready: false,
+    keywords: ['compare', 'difference', 'changes', 'unified', 'patch', 'config', 'log', 'json'],
+    ready: true,
+  },
+  {
+    slug: 'unicode',
+    name: 'Unicode inspector',
+    summary: 'See every character of a text, with invisible characters, direction controls and mixed alphabets flagged.',
+    group: 'Text and data',
+    tags: ['security', 'developer'],
+    keywords: ['code point', 'utf-8', 'bytes', 'invisible', 'hidden', 'zero width', 'bidi', 'trojan source', 'homoglyph', 'homograph', 'look-alike', 'cyrillic', 'clean'],
+    ready: true,
   },
 ]
 

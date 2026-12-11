@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { Base64Tool } from './Base64Tool'
+import { DiffTool } from './DiffTool'
 import { HashTool } from './HashTool'
 import { IpTool } from './IpTool'
 import { JsonTool } from './JsonTool'
@@ -9,6 +10,7 @@ import { RandomTool } from './RandomTool'
 import { RegexTool } from './RegexTool'
 import { SubnetTool } from './SubnetTool'
 import { TimeTool } from './TimeTool'
+import { UnicodeTool } from './UnicodeTool'
 import { UuidTool } from './UuidTool'
 
 /** The page of every ready tool, by slug (src/lib/tools.ts). */
@@ -24,4 +26,6 @@ export const TOOL_PAGES: Record<string, ComponentType> = {
   time: TimeTool,
   json: JsonTool,
   regex: RegexTool,
+  diff: DiffTool,
+  unicode: UnicodeTool,
 }

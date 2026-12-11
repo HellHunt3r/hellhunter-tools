@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { expandIPv6, formatAddress, parseAddress, parseIPv4, parseIPv6 } from './ip'
 import cases from './subnet.cases.json'
-import { formatCount, NETMASKS, parseCidr, prefixForHosts, spanning, subnet, type Subnet } from './subnet'
+import { contains, formatCount, NETMASKS, parseCidr, prefixForHosts, spanning, subnet, type Subnet } from './subnet'
 
 const value = (input: string): Subnet => {
   const result = subnet(input)
@@ -179,6 +179,99 @@ describe('spanning', () => {
     expect(cidr('192.168.1.300', '10.0.0.1')).toContain('First address: 300 is too large')
     expect(cidr('10.0.0.1', '')).toContain('Second address: Enter an address.')
     expect(cidr('10.0.0.1', '2001:db8::1')).toContain('one kind only')
+  })
+})
+
+describe('contains', () => {
+  const where = (address: string, network: string) => {
+    const result = contains(address, network)
+    return result.ok ? result.value.where : result.error
+  }
+  const inside = (address: string, network: string) => {
+    const result = contains(address, network)
+    if (!result.ok) throw new Error(result.error)
+    return result.value.inside
+  }
+
+  it('knows the edges of an IPv4 network', () => {
+    expect(where('192.168.0.255', '192.168.1.0/24')).toBe('below')
+    expect(where('192.168.1.0', '192.168.1.0/24')).toBe('network')
+    expect(where('192.168.1.1', '192.168.1.0/24')).toBe('host')
+    expect(where('192.168.1.254', '192.168.1.0/24')).toBe('host')
+    expect(where('192.168.1.255', '192.168.1.0/24')).toBe('broadcast')
+    expect(where('192.168.2.0', '192.168.1.0/24')).toBe('above')
+    // A network that does not end on a byte.
+    expect(where('10.20.15.255', '10.20.16.0/20')).toBe('below')
+    expect(where('10.20.16.0', '10.20.16.0/20')).toBe('network')
+    expect(where('10.20.31.255', '10.20.16.0/20')).toBe('broadcast')
+    expect(where('10.20.32.0', '10.20.16.0/20')).toBe('above')
+  })
+
+  it('knows the edges of an IPv6 network, which has no network or broadcast address', () => {
+    expect(where('2001:db8:0:11:ffff:ffff:ffff:ffff', '2001:db8:0:12::/64')).toBe('below')
+    expect(where('2001:db8:0:12::', '2001:db8:0:12::/64')).toBe('host')
+    expect(where('2001:db8:0:12:ffff:ffff:ffff:ffff', '2001:db8:0:12::/64')).toBe('host')
+    expect(where('2001:db8:0:13::', '2001:db8:0:12::/64')).toBe('above')
+    expect(where('fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff', 'fc00::/7')).toBe('host')
+    expect(where('fe00::', 'fc00::/7')).toBe('above')
+    expect(where('fbff:ffff:ffff:ffff:ffff:ffff:ffff:ffff', 'fc00::/7')).toBe('below')
+  })
+
+  it('handles the smallest and the largest networks', () => {
+    expect(where('0.0.0.0', '0.0.0.0/0')).toBe('network')
+    expect(where('255.255.255.255', '0.0.0.0/0')).toBe('broadcast')
+    expect(where('8.8.8.8', '0.0.0.0/0')).toBe('host')
+    expect(where('::', '::/0')).toBe('host')
+    expect(where('ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff', '::/0')).toBe('host')
+    // /31 and /32 have no network or broadcast address.
+    expect(where('10.0.0.4', '10.0.0.4/31')).toBe('host')
+    expect(where('10.0.0.5', '10.0.0.4/31')).toBe('host')
+    expect(where('10.0.0.3', '10.0.0.4/31')).toBe('below')
+    expect(where('10.0.0.6', '10.0.0.4/31')).toBe('above')
+    expect(where('10.0.0.7', '10.0.0.7/32')).toBe('host')
+    expect(where('10.0.0.8', '10.0.0.7/32')).toBe('above')
+    expect(where('2001:db8::1', '2001:db8::1/128')).toBe('host')
+    expect(where('2001:db8::2', '2001:db8::1/128')).toBe('above')
+    expect(where('2001:db8::', '2001:db8::1/128')).toBe('below')
+  })
+
+  it('reads the network like the calculator does', () => {
+    expect(inside('10.1.200.7', '10.1.2.3/16')).toBe(true) // host bits set: the network is 10.1.0.0/16
+    expect(inside('10.2.0.0', '10.1.2.3/16')).toBe(false)
+    expect(inside('192.168.1.77', '192.168.1.0 255.255.255.0')).toBe(true)
+    expect(inside('192.168.1.77', '192.168.1.77')).toBe(true) // alone: a /32
+    expect(inside(' 2001:DB8::ABCD ', ' 2001:db8::/32 ')).toBe(true)
+    const result = contains('2001:0DB8::0001', '2001:db8::5/64')
+    expect(result.ok && [result.value.address, result.value.net.cidr]).toEqual(['2001:db8::1', '2001:db8::/64'])
+  })
+
+  it('agrees with the range the calculator shows, for random cases', () => {
+    const number = (text: string) => {
+      const parsed = parseAddress(text)
+      if (!parsed.ok) throw new Error(parsed.error)
+      return parsed.value.value
+    }
+    for (let i = 0; i < 300; i++) {
+      const [a, b] = [0, 1].map(() => Array.from(crypto.getRandomValues(new Uint8Array(4))).join('.'))
+      // Short prefixes for one half, so that both answers come up.
+      const network = `${b}/${crypto.getRandomValues(new Uint8Array(1))[0] % (i % 2 ? 33 : 4)}`
+      const net = value(network)
+      expect(inside(a, network)).toBe(number(a) >= number(net.network) && number(a) <= number(net.last))
+      expect(inside(net.network, network)).toBe(true)
+      expect(inside(net.last, network)).toBe(true)
+    }
+  })
+
+  it('explains what is wrong', () => {
+    expect(where('10.0.0.1', '2001:db8::/32')).toContain('The address is IPv4 and the network IPv6')
+    expect(where('2001:db8::1', '10.0.0.0/8')).toContain('The address is IPv6 and the network IPv4')
+    expect(where('::ffff:10.0.0.1', '10.0.0.0/8')).toContain('one kind only')
+    expect(where('10.0.0.1/24', '10.0.0.0/8')).toContain('Address: enter one address without a prefix')
+    expect(where('10.0.0.1 255.0.0.0', '10.0.0.0/8')).toContain('without a prefix')
+    expect(where('10.0.0.300', '10.0.0.0/8')).toContain('Address: 300 is too large')
+    expect(where('', '10.0.0.0/8')).toContain('Address: Enter an address.')
+    expect(where('10.0.0.1', '10.0.0.0/33')).toContain('Network: The prefix')
+    expect(where('10.0.0.1', '')).toContain('Network: Enter an address with a prefix')
   })
 })
 

@@ -7,10 +7,10 @@ and trackers, and you cannot tell what happens to what you type in. These
 tools are the opposite: everything is computed in your browser, and the source
 is here so you can check that yourself.
 
-> Status: live at <https://tools.hellhunter.dev>, with eleven tools so far (UUID
+> Status: live at <https://tools.hellhunter.dev>, with thirteen tools so far (UUID
 > generator, password generator, random numbers and picks, What's my IP,
 > subnet calculator, Base64/URL/hex, JWT decoder, hashes, Unix time and time
-> zones, JSON and YAML, regex tester).
+> zones, JSON and YAML, regex tester, text diff, Unicode inspector).
 
 ## Promises
 

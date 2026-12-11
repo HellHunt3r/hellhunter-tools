@@ -1,0 +1,514 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Button } from '../components/Button'
+import { Checkbox } from '../components/Checkbox'
+import { Choice } from '../components/Choice'
+import { CopyButton } from '../components/CopyButton'
+import { TextBox } from '../components/TextBox'
+import { beginning, download, LARGE, size } from '../lib/bigtext'
+import { remarks, splitLines, summary, unified, type Block, type Compared, type Lines, type Part } from '../lib/diff'
+import type { DiffReply, DiffRequest } from '../lib/diff.worker'
+import { formatJson } from '../lib/json'
+
+const EXAMPLE = {
+  left: `server {
+    listen 80;
+    server_name example.org;
+    root /var/www/html;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location /status {
+        allow 192.168.1.0/24;
+        deny all;
+    }
+
+    access_log /var/log/nginx/access.log;
+    error_log /var/log/nginx/error.log warn;
+}
+`,
+  right: `server {
+    listen 443 ssl;
+    server_name example.org www.example.org;
+    root /var/www/html;
+    index index.html;
+
+    ssl_certificate /etc/ssl/example.org.pem;
+    ssl_certificate_key /etc/ssl/example.org.key;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location /status {
+        allow 192.168.1.0/24;
+        allow 10.20.0.0/16;
+        deny all;
+    }
+
+    error_log /var/log/nginx/error.log warn;
+}
+`,
+}
+
+type View = 'side' | 'inline'
+const VIEWS: { value: View; label: string }[] = [
+  { value: 'side', label: 'Side by side' },
+  { value: 'inline', label: 'One column' },
+]
+
+/** How long typing must pause before the texts are compared. */
+const PAUSE_MS = 150
+/** Unchanged lines shown around a change; longer stretches are folded. */
+const AROUND = 3
+/** A fold hides at least this many lines; fewer are simply shown. */
+const FOLD_FROM = 4
+/** The page shows this many rows of the comparison; the copy has all. */
+const ROWS = 3000
+
+type Side = 'left' | 'right'
+interface Result {
+  compared: Compared
+  a: Lines
+  b: Lines
+}
+
+/** What the page shows of the comparison: stretches of lines, and folds
+ * that stand for unchanged lines left out. */
+type Piece = { block: Block; index: number } | { fold: number; index: number }
+
+/** The comparison cut down for the page: long unchanged stretches folded
+ * unless opened, and no more than `most` rows in all. */
+function layout(blocks: Block[], opened: Set<number>, view: View, most: number): { pieces: Piece[]; cut: boolean } {
+  const pieces: Piece[] = []
+  let room = most
+  const same = (index: number, left: number, right: number, count: number) => {
+    const shown = Math.min(count, room)
+    if (shown > 0) pieces.push({ block: { kind: 'same', left, right, count: shown }, index })
+    room -= shown
+  }
+  for (let index = 0; index < blocks.length && room > 0; index++) {
+    const block = blocks[index]
+    if (block.kind === 'change') {
+      // In one column the removed lines come first, then the added ones.
+      const removed = Math.min(block.removed, room)
+      const added = Math.min(block.added, view === 'side' ? room : room - removed)
+      pieces.push({ block: { ...block, removed, added }, index })
+      room -= view === 'side' ? Math.max(removed, added) : removed + added
+      if (removed < block.removed || added < block.added) room = 0
+      continue
+    }
+    const head = index === 0 ? 0 : AROUND
+    const tail = index === blocks.length - 1 ? 0 : AROUND
+    const hidden = block.count - head - tail
+    if (opened.has(index) || hidden < FOLD_FROM) {
+      same(index, block.left, block.right, block.count)
+      continue
+    }
+    same(index, block.left, block.right, head)
+    if (room > 0) pieces.push({ fold: hidden, index })
+    if (room > 0) same(index, block.left + block.count - tail, block.right + block.count - tail, tail)
+  }
+  const last = blocks[blocks.length - 1]
+  const reached = pieces[pieces.length - 1]
+  const cut =
+    room <= 0 &&
+    !!last &&
+    !!reached &&
+    !(
+      reached.index === blocks.length - 1 &&
+      ('fold' in reached ||
+        (reached.block.kind === 'same' && last.kind === 'same' && reached.block.left + reached.block.count === last.left + last.count) ||
+        (reached.block.kind === 'change' && last.kind === 'change' && reached.block.removed === last.removed && reached.block.added === last.added))
+    )
+  return { pieces, cut }
+}
+
+const NUMBER = 'w-px px-2 py-0.5 text-right align-top text-xs leading-5 whitespace-nowrap text-text-muted select-none'
+// A wrapped line continues under its text, not under its sign.
+const TEXT = 'py-0.5 pr-2 pl-4 -indent-4 align-top whitespace-pre-wrap break-all'
+const LOOK = { same: '', removed: 'bg-danger/15', added: 'bg-ok/15' }
+const MARK = { removed: 'bg-danger/40', added: 'bg-ok/40' }
+
+/** The sign in front of a line, with its meaning for a screen reader:
+ * colour is not the only thing that tells the lines apart. */
+function Sign({ kind }: { kind: 'same' | 'removed' | 'added' }) {
+  if (kind === 'same') return <span className="inline-block w-4 indent-0 select-none" />
+  return (
+    <span className="inline-block w-4 indent-0 text-text-muted select-none">
+      <span aria-hidden="true">{kind === 'removed' ? '−' : '+'}</span>
+      <span className="sr-only">{kind === 'removed' ? 'Removed: ' : 'Added: '}</span>
+    </span>
+  )
+}
+
+function LineText({ text, parts, kind }: { text: string; parts?: Part[] | null; kind: 'same' | 'removed' | 'added' }) {
+  if (!parts || kind === 'same') return <>{text}</>
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.changed ? (
+          <mark key={i} className={`rounded-sm text-text ${MARK[kind]}`}>
+            {part.text}
+          </mark>
+        ) : (
+          part.text
+        ),
+      )}
+    </>
+  )
+}
+
+function Fold({ count, onOpen }: { count: number; onOpen: () => void }) {
+  return (
+    <tr>
+      <td colSpan={4} className="bg-surface-2 px-2 py-1 text-center font-display text-sm text-text-muted">
+        <button type="button" onClick={onOpen} className="cursor-pointer border-0 bg-transparent p-0 text-sm text-accent hover:underline">
+          Show {count.toLocaleString('en-US')} unchanged lines
+        </button>
+      </td>
+    </tr>
+  )
+}
+
+/** Old and new line in one column, as `diff -u` prints them. */
+function InlineRows({ block, a, b }: { block: Block; a: Lines; b: Lines }) {
+  const rows: ReactNode[] = []
+  const row = (kind: 'same' | 'removed' | 'added', left: number | null, right: number | null, text: string, parts?: Part[] | null) =>
+    rows.push(
+      <tr key={`${kind}${left ?? right}`} className={LOOK[kind]}>
+        <td className={NUMBER}>{left === null ? '' : left + 1}</td>
+        <td className={NUMBER}>{right === null ? '' : right + 1}</td>
+        <td className={TEXT}>
+          <Sign kind={kind} />
+          <LineText text={text} parts={parts} kind={kind} />
+        </td>
+      </tr>,
+    )
+  if (block.kind === 'same') {
+    for (let o = 0; o < block.count; o++) row('same', block.left + o, block.right + o, b.lines[block.right + o])
+  } else {
+    for (let o = 0; o < block.removed; o++) row('removed', block.left + o, null, a.lines[block.left + o], block.parts[o]?.[0])
+    for (let o = 0; o < block.added; o++) row('added', null, block.right + o, b.lines[block.right + o], block.parts[o]?.[1])
+  }
+  return <>{rows}</>
+}
+
+/** Old line on the left, new line on the right. */
+function SideRows({ block, a, b }: { block: Block; a: Lines; b: Lines }) {
+  const rows: ReactNode[] = []
+  const half = (kind: 'same' | 'removed' | 'added', index: number | null, text: string, parts?: Part[] | null) =>
+    index === null ? (
+      <>
+        <td className="bg-surface-2/60" />
+        <td className="bg-surface-2/60" />
+      </>
+    ) : (
+      <>
+        <td className={`${NUMBER} ${LOOK[kind]}`}>{index + 1}</td>
+        <td className={`${TEXT} ${LOOK[kind]}`}>
+          <Sign kind={kind} />
+          <LineText text={text} parts={parts} kind={kind} />
+        </td>
+      </>
+    )
+  if (block.kind === 'same') {
+    for (let o = 0; o < block.count; o++) {
+      rows.push(
+        <tr key={block.left + o}>
+          {half('same', block.left + o, a.lines[block.left + o])}
+          {half('same', block.right + o, b.lines[block.right + o])}
+        </tr>,
+      )
+    }
+  } else {
+    for (let o = 0; o < Math.max(block.removed, block.added); o++) {
+      rows.push(
+        <tr key={`c${block.left + o}-${block.right + o}`}>
+          {half('removed', o < block.removed ? block.left + o : null, a.lines[block.left + o], block.parts[o]?.[0])}
+          {half('added', o < block.added ? block.right + o : null, b.lines[block.right + o], block.parts[o]?.[1])}
+        </tr>,
+      )
+    }
+  }
+  return <>{rows}</>
+}
+
+export function DiffTool() {
+  const [texts, setTexts] = useState({ left: '', right: '' })
+  const [view, setView] = useState<View>(() => (window.matchMedia('(min-width: 768px)').matches ? 'side' : 'inline'))
+  const [ignoreCase, setIgnoreCase] = useState(false)
+  const [ignoreSpace, setIgnoreSpace] = useState(false)
+  const [result, setResult] = useState<Result | null>(null)
+  const [working, setWorking] = useState(false)
+  const [failed, setFailed] = useState(false)
+  /** A message under a box: a file that could not be read, or text that is not JSON. */
+  const [errors, setErrors] = useState<Partial<Record<Side, string>>>({})
+  /** The folds the visitor opened, for the result they were opened in. */
+  const [opened, setOpened] = useState<{ of: Result | null; blocks: Set<number> }>({ of: null, blocks: new Set() })
+
+  const pickers = { left: useRef<HTMLInputElement>(null), right: useRef<HTMLInputElement>(null) }
+  const worker = useRef<Worker | null>(null)
+  const busy = useRef(false)
+  const lastId = useRef(0)
+  /** The texts of the run that is going or was last finished. */
+  const sent = useRef({ left: '', right: '' })
+
+  function stopWorker() {
+    worker.current?.terminate()
+    worker.current = null
+    busy.current = false
+  }
+  // Leaving the page ends a run that is still going.
+  useEffect(() => stopWorker, [])
+
+  const { left, right } = texts
+  const both = left !== '' && right !== ''
+
+  useEffect(() => {
+    const id = ++lastId.current
+    if (!both) {
+      stopWorker()
+      return
+    }
+    const timer = setTimeout(() => {
+      // A run for texts that have changed since is of no use: end it.
+      if (busy.current) stopWorker()
+      if (!worker.current) {
+        // Built by Vite as a file of this site; the policy allows no other source.
+        const next = new Worker(new URL('../lib/diff.worker.ts', import.meta.url), { type: 'module' })
+        next.onmessage = (event: MessageEvent<DiffReply>) => {
+          busy.current = false
+          if (event.data.id !== lastId.current) return
+          const { compared } = event.data
+          setResult(compared && { compared, a: splitLines(sent.current.left), b: splitLines(sent.current.right) })
+          setFailed(compared === null)
+          setWorking(false)
+        }
+        next.onerror = () => {
+          stopWorker()
+          setResult(null)
+          setFailed(true)
+          setWorking(false)
+        }
+        worker.current = next
+      }
+      busy.current = true
+      setWorking(true)
+      sent.current = { left, right }
+      worker.current.postMessage({ id, left, right, options: { ignoreCase, ignoreSpace } } satisfies DiffRequest)
+    }, PAUSE_MS)
+    return () => clearTimeout(timer)
+  }, [left, right, both, ignoreCase, ignoreSpace])
+
+  function change(side: Side, text: string) {
+    setTexts((now) => ({ ...now, [side]: text }))
+    setErrors((now) => ({ ...now, [side]: undefined }))
+  }
+
+  async function openFile(side: Side, file: File | undefined) {
+    if (!file) return
+    try {
+      change(side, await file.text())
+    } catch {
+      setErrors((now) => ({ ...now, [side]: 'The file could not be read. It may have been moved or changed; choose it again.' }))
+    }
+  }
+
+  /** Writes both texts as indented JSON, so that two documents written on
+   * one line can be compared line by line. Changes nothing unless both are JSON. */
+  function formatBoth() {
+    const next = { ...texts }
+    const problems: Partial<Record<Side, string>> = {}
+    for (const side of ['left', 'right'] as const) {
+      if (texts[side].trim() === '') continue
+      const formatted = formatJson(texts[side], '  ')
+      if (formatted.ok) next[side] = `${formatted.output}\n`
+      else problems[side] = `Not JSON, so neither text was changed. Line ${formatted.line}, column ${formatted.column}: ${formatted.message}`
+    }
+    setErrors(problems)
+    if (!problems.left && !problems.right) setTexts(next)
+  }
+
+  const shown = both ? result : null
+  const openedNow = opened.of === shown ? opened.blocks : null
+  const { pieces, cut } = useMemo(
+    () => (shown ? layout(shown.compared.blocks, openedNow ?? new Set(), view, ROWS) : { pieces: [], cut: false }),
+    [shown, openedNow, view],
+  )
+  const patch = useMemo(() => (shown ? unified(shown.a, shown.b, shown.compared.blocks) : ''), [shown])
+  const differs = shown ? shown.compared.changed + shown.compared.added + shown.compared.removed > 0 : false
+  const open = (index: number) => setOpened({ of: shown, blocks: new Set([...(openedNow ?? []), index]) })
+
+  const status = !both
+    ? left === '' && right === ''
+      ? ''
+      : 'Enter the other text to compare the two.'
+    : working
+      ? 'Working…'
+      : failed
+        ? 'The texts could not be compared: the page could not run its background code.'
+        : shown
+          ? summary(shown.compared)
+          : ''
+
+  const box = (side: Side, label: string, placeholder: string) => {
+    const text = texts[side]
+    const large = text.length > LARGE
+    return (
+      <TextBox
+        label={`${label}${large ? ` (${size(text)}; the box shows the beginning and cannot be edited)` : ''}`}
+        value={beginning(text)}
+        onChange={large ? undefined : (value) => change(side, value)}
+        error={errors[side]}
+        rows={10}
+        wrap={false}
+        placeholder={placeholder}
+        actions={
+          <>
+            <Button onClick={() => pickers[side].current?.click()}>Open a file</Button>
+            <input
+              ref={pickers[side]}
+              type="file"
+              hidden
+              onChange={(event) => {
+                void openFile(side, event.target.files?.[0])
+                // So that the same file can be chosen again.
+                event.target.value = ''
+              }}
+            />
+          </>
+        }
+      />
+    )
+  }
+
+  return (
+    <>
+      <div className="grid gap-4 md:grid-cols-2">
+        {box('left', 'Original', 'Paste the first text')}
+        {box('right', 'Changed', 'Paste the second text')}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button
+          onClick={() => {
+            setTexts(EXAMPLE)
+            setErrors({})
+          }}
+        >
+          Show an example
+        </Button>
+        <Button
+          onClick={() => {
+            setTexts({ left: right, right: left })
+            setErrors({ left: errors.right, right: errors.left })
+          }}
+          disabled={left === '' && right === ''}
+        >
+          Swap
+        </Button>
+        <Button onClick={formatBoth} disabled={left.trim() === '' && right.trim() === ''}>
+          Format both as JSON
+        </Button>
+        <Button
+          onClick={() => {
+            setTexts({ left: '', right: '' })
+            setErrors({})
+          }}
+          disabled={left === '' && right === ''}
+        >
+          Clear
+        </Button>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-4">
+        <Choice legend="Show the lines" name="view" options={VIEWS} value={view} onChange={setView} />
+        <div className="flex flex-wrap gap-x-6 gap-y-2.5 pb-2">
+          <Checkbox label="Ignore upper and lower case" checked={ignoreCase} onChange={setIgnoreCase} />
+          <Checkbox label="Ignore changes in white space" checked={ignoreSpace} onChange={setIgnoreSpace} />
+        </div>
+      </div>
+
+      <p role="status" className="mt-5 mb-0 min-h-6">
+        {status}
+      </p>
+      {shown && !working && (
+        <div className="text-sm text-notice">
+          {remarks(shown.a, shown.b, shown.compared).map((remark) => (
+            <p key={remark} className="m-0 mt-1">
+              {remark}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {shown && differs && (
+        <>
+          <div className="mt-3 overflow-hidden rounded-lg border border-border bg-surface">
+            <table className={`w-full border-collapse font-mono text-[13px] sm:text-sm ${view === 'side' ? 'table-fixed' : ''}`}>
+              <caption className="sr-only">
+                {view === 'side'
+                  ? 'The two texts line by line: line number and line of the original, then of the changed text.'
+                  : 'The two texts line by line: line number in the original, line number in the changed text, and the line.'}
+              </caption>
+              {view === 'side' && (
+                <colgroup>
+                  <col className="w-11" />
+                  <col />
+                  <col className="w-11" />
+                  <col />
+                </colgroup>
+              )}
+              <tbody>
+                {pieces.map((piece, i) =>
+                  'fold' in piece ? (
+                    <Fold key={`f${i}`} count={piece.fold} onOpen={() => open(piece.index)} />
+                  ) : view === 'side' ? (
+                    <SideRows key={i} block={piece.block} a={shown.a} b={shown.b} />
+                  ) : (
+                    <InlineRows key={i} block={piece.block} a={shown.a} b={shown.b} />
+                  ),
+                )}
+              </tbody>
+            </table>
+          </div>
+          {cut && (
+            <p className="mt-2 mb-0 text-sm text-text-muted">
+              The comparison is long: its first {ROWS.toLocaleString('en-US')} lines are shown. The copy and the download
+              have all of it.
+            </p>
+          )}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <CopyButton text={patch} label="Copy as unified diff" />
+            <Button onClick={() => download(patch, 'changes.diff')} disabled={patch === ''}>
+              Download
+            </Button>
+          </div>
+        </>
+      )}
+
+      <div className="mt-8 flex max-w-2xl flex-col gap-3 text-sm text-text-muted">
+        <p className="m-0">
+          The texts are compared line by line, the way <code>diff</code> and <code>git</code> do: the result is the
+          fewest removed and added lines that turn the original into the changed text. A removed line marked with − and
+          an added one marked with + that stand against each other count as one changed line, and the words that differ
+          in them are marked. A block that was moved shows as removed in one place and added in the other.
+        </p>
+        <p className="m-0">
+          Windows and Unix line endings count as the same, and so does a missing line break at the very end; the page
+          says when the texts differ in these. “Format both as JSON” writes two JSON documents with one value per line,
+          so that documents written on a single line can be compared; it changes white space only. The unified diff is
+          the format of <code>diff -u</code> and can be applied with <code>patch</code>, unless one of the ignore
+          options is on.
+        </p>
+        <p className="m-0">
+          Everything is computed on this page and nothing is sent or stored anywhere, so configuration files and logs
+          can be compared here.
+        </p>
+      </div>
+    </>
+  )
+}

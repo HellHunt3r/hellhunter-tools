@@ -3,6 +3,7 @@ import { Button } from '../components/Button'
 import { Choice } from '../components/Choice'
 import { CopyButton } from '../components/CopyButton'
 import { TextBox } from '../components/TextBox'
+import { beginning, download, LARGE, size } from '../lib/bigtext'
 import type { Converted, Format, Indent, Target } from '../lib/convert'
 import type { ConvertReply, ConvertRequest } from '../lib/convert.worker'
 
@@ -29,34 +30,6 @@ const NAMES: Record<Format, string> = { json: 'JSON', yaml: 'YAML' }
 
 /** How long typing must pause before the text is read. */
 const PAUSE_MS = 150
-
-/** A browser lays out megabytes of text in a text box very slowly, and every
- * key press then takes a second. Above this size (in characters) a box
- * shows only the beginning; the whole text is still read, copied and
- * downloaded. */
-const LARGE = 300_000
-const SHOWN = 100_000
-
-function beginning(text: string): string {
-  if (text.length <= LARGE) return text
-  const cut = text.lastIndexOf('\n', SHOWN)
-  return text.slice(0, cut > 0 ? cut : SHOWN)
-}
-
-function size(text: string): string {
-  return text.length < 1_000_000 ? `${Math.round(text.length / 1000)} kB` : `${(text.length / 1_000_000).toFixed(1)} MB`
-}
-
-/** Saves a text as a file. The link is made and used on the page; nothing
- * is sent anywhere. */
-function download(text: string, name: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  URL.revokeObjectURL(url)
-}
 
 export function JsonTool() {
   const [input, setInput] = useState('')

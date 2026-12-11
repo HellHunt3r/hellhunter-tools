@@ -188,6 +188,49 @@ export function spanning(first: string, second: string): Result<Subnet> {
   return subnet(`${formatAddress(a.value)}/${bits - different}`)
 }
 
+export interface Containment {
+  /** The address, in its standard spelling. */
+  address: string
+  net: Subnet
+  inside: boolean
+  /** Where the address lies: before the network's first address, after its
+   * last, or in it. In it, IPv4's network and broadcast addresses are named,
+   * because no device can have them. */
+  where: 'below' | 'above' | 'network' | 'broadcast' | 'host'
+}
+
+/** Whether an address lies in a network. The network is written like the
+ * calculator's input, so 10.1.2.3/16 means the network 10.1.0.0/16. */
+export function contains(address: string, network: string): Result<Containment> {
+  if (/[/\s]/.test(address.trim())) {
+    return fail('Address: enter one address without a prefix, like 192.168.1.10. The prefix belongs to the network.')
+  }
+  const a = parseAddress(address)
+  if (!a.ok) return fail(`Address: ${a.error}`)
+  const parsed = parseCidr(network)
+  if (!parsed.ok) return fail(`Network: ${parsed.error}`)
+  const net = subnet(network)
+  if (!net.ok) return fail(`Network: ${net.error}`)
+  const { family } = a.value
+  if (family !== parsed.value.address.family) {
+    return fail(
+      `The address is IPv${family} and the network IPv${parsed.value.address.family}. A network holds addresses of one kind only.`,
+    )
+  }
+  const first = parsed.value.address.value & maskOf(family, parsed.value.prefix)
+  const last = first + net.value.total - 1n
+  const value = a.value.value
+  let where: Containment['where'] = 'host'
+  if (value < first) where = 'below'
+  else if (value > last) where = 'above'
+  else if (net.value.broadcast !== undefined && value === first) where = 'network'
+  else if (net.value.broadcast !== undefined && value === last) where = 'broadcast'
+  return {
+    ok: true,
+    value: { address: formatAddress(a.value), net: net.value, inside: where !== 'below' && where !== 'above', where },
+  }
+}
+
 /** Every IPv4 netmask, by prefix: NETMASKS[24] is 255.255.255.0. */
 export const NETMASKS: string[] = Array.from({ length: 33 }, (_, prefix) =>
   formatAddress({ family: 4, value: maskOf(4, prefix) }),

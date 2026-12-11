@@ -3,7 +3,7 @@ import { Button } from '../components/Button'
 import { CopyButton } from '../components/CopyButton'
 import { NumberField } from '../components/NumberField'
 import { BITS } from '../lib/ip'
-import { formatCount, NETMASKS, prefixForHosts, spanning, subnet, type Subnet } from '../lib/subnet'
+import { contains, formatCount, NETMASKS, prefixForHosts, spanning, subnet, type Containment, type Subnet } from '../lib/subnet'
 
 const EXAMPLES = ['192.168.1.10/24', '10.20.30.40/255.255.240.0', '2001:db8:abcd:12::1/64']
 
@@ -163,6 +163,8 @@ export function SubnetTool() {
         </>
       )}
 
+      <Contains current={net?.cidr} onOpen={setInput} />
+
       <Spanning onOpen={setInput} />
 
       <p className="mt-8 max-w-2xl text-sm text-text-muted">
@@ -174,14 +176,21 @@ export function SubnetTool() {
   )
 }
 
-/** The smallest network that contains two addresses. */
-function Spanning({ onOpen }: { onOpen: (cidr: string) => void }) {
-  const [first, setFirst] = useState('')
-  const [second, setSecond] = useState('')
-  const result = first.trim() === '' || second.trim() === '' ? null : spanning(first, second)
-  const net = result?.ok ? result.value : null
-  const box = 'block w-full rounded-lg border border-border bg-surface px-3 py-2.5 font-mono text-text placeholder:font-display placeholder:text-text-muted'
-  const input = (id: string, label: string, value: string, change: (value: string) => void, placeholder: string) => (
+/** A labelled one-line field for an address or a network. */
+function AddressField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  id: string
+  label: string
+  value: string
+  onChange: (value: string) => void
+  placeholder: string
+}) {
+  return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm text-text-muted">
         {label}
@@ -190,17 +199,97 @@ function Spanning({ onOpen }: { onOpen: (cidr: string) => void }) {
         id={id}
         type="text"
         value={value}
-        onChange={(e) => change(e.target.value)}
+        onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         spellCheck={false}
         autoCorrect="off"
         autoCapitalize="off"
         autoComplete="off"
-        className={box}
+        className="block w-full rounded-lg border border-border bg-surface px-3 py-2.5 font-mono text-text placeholder:font-display placeholder:text-text-muted"
       />
     </div>
   )
+}
 
+/** The answer in words. A network or broadcast address is in the range, but
+ * a rule written for devices may not mean it, so it is said. */
+function answer({ address, net, where }: Containment): { verdict: string; rest: string } {
+  const range = net.total === 1n ? `is the single address ${net.network}` : `runs from ${net.network} to ${net.last}`
+  switch (where) {
+    case 'below':
+      return { verdict: 'No', rest: `${address} is not in ${net.cidr}. It comes before the network, which ${range}.` }
+    case 'above':
+      return { verdict: 'No', rest: `${address} is not in ${net.cidr}. It comes after the network, which ${range}.` }
+    case 'network':
+      return { verdict: 'Yes', rest: `${address} is in ${net.cidr}. It is the network address, which no device can have.` }
+    case 'broadcast':
+      return { verdict: 'Yes', rest: `${address} is in ${net.cidr}. It is the broadcast address, which no device can have.` }
+    case 'host':
+      return { verdict: 'Yes', rest: `${address} is in ${net.cidr}, which ${range}.` }
+  }
+}
+
+/** Whether an address lies in a network. */
+function Contains({ current, onOpen }: { current: string | undefined; onOpen: (cidr: string) => void }) {
+  const [address, setAddress] = useState('')
+  const [network, setNetwork] = useState('')
+  const result = address.trim() === '' || network.trim() === '' ? null : contains(address, network)
+  const found = result?.ok ? result.value : null
+  const said = found && answer(found)
+
+  return (
+    <section className="mt-10">
+      <h2 className="mt-0 mb-1 text-xl font-semibold">Is this address in this network?</h2>
+      <p className="mt-0 mb-4 max-w-2xl text-sm text-text-muted">
+        Enter an address and a network to see whether the network contains it, for a firewall rule or an allow list.
+      </p>
+      <div className="grid gap-4 md:grid-cols-2">
+        <AddressField id="in-address" label="Address" value={address} onChange={setAddress} placeholder="192.168.1.77" />
+        <AddressField
+          id="in-network"
+          label="Network, with prefix or netmask"
+          value={network}
+          onChange={setNetwork}
+          placeholder="192.168.1.0/24"
+        />
+      </div>
+      <p role="alert" className="mt-1.5 mb-0 min-h-5 text-sm text-danger">
+        {result && !result.ok ? result.error : ''}
+      </p>
+
+      <p role="status" className="mt-1 mb-0 min-h-6">
+        {found && said && (
+          <>
+            <strong className={found.inside ? 'text-ok' : 'text-danger'}>{said.verdict}.</strong> {said.rest}
+          </>
+        )}
+      </p>
+
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Button onClick={() => current && setNetwork(current)} disabled={!current || current === network.trim()}>
+          {current ? `Use ${current} from above` : 'Use the network from above'}
+        </Button>
+        {found && (
+          <Button
+            onClick={() => {
+              onOpen(found.net.cidr)
+              window.scrollTo({ top: 0 })
+            }}
+          >
+            Show the network’s details above
+          </Button>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** The smallest network that contains two addresses. */
+function Spanning({ onOpen }: { onOpen: (cidr: string) => void }) {
+  const [first, setFirst] = useState('')
+  const [second, setSecond] = useState('')
+  const result = first.trim() === '' || second.trim() === '' ? null : spanning(first, second)
+  const net = result?.ok ? result.value : null
   return (
     <section className="mt-10">
       <h2 className="mt-0 mb-1 text-xl font-semibold">Smallest network for two addresses</h2>
@@ -209,8 +298,8 @@ function Spanning({ onOpen }: { onOpen: (cidr: string) => void }) {
         cover them.
       </p>
       <div className="grid gap-4 md:grid-cols-2">
-        {input('span-first', 'First address', first, setFirst, '192.168.1.10')}
-        {input('span-second', 'Second address', second, setSecond, '192.168.2.10')}
+        <AddressField id="span-first" label="First address" value={first} onChange={setFirst} placeholder="192.168.1.10" />
+        <AddressField id="span-second" label="Second address" value={second} onChange={setSecond} placeholder="192.168.2.10" />
       </div>
       <p role="alert" className="mt-1.5 mb-0 min-h-5 text-sm text-danger">
         {result && !result.ok ? result.error : ''}
