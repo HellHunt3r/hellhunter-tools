@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Actions } from '../components/Actions'
 import { Button } from '../components/Button'
 import { Checkbox } from '../components/Checkbox'
 import { Choice } from '../components/Choice'
 import { CopyButton } from '../components/CopyButton'
+import { Explanation } from '../components/Explanation'
 import { NumberField } from '../components/NumberField'
 import {
   generatePassphrase,
@@ -198,21 +200,17 @@ export function PasswordTool() {
         )}
       </p>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <Actions className="mt-4">
         <Button variant="primary" onClick={() => make(kind, password, phrase)} disabled={value === ''}>
           Generate new
         </Button>
         <CopyButton text={value} />
-      </div>
+      </Actions>
 
-      <div className="mt-8 max-w-2xl space-y-3 text-sm text-text-muted">
+      <Explanation lead="The value is gone when you close or reload the page, so copy it into your password manager first.">
         <p>
-          The value is made on this page from your browser’s secure random number generator (
-          <code>crypto.getRandomValues</code>) and never leaves your browser: it is not sent, stored or logged. It is
-          gone when you close or reload the page, so copy it into your password manager first.
-        </p>
-        <p>
-          Every character and every word is equally likely. A random number that does not fit the choice evenly is
+          The value is made from your browser’s secure random number generator (<code>crypto.getRandomValues</code>
+          ). Every character and every word is equally likely. A random number that does not fit the choice evenly is
           thrown away and drawn again, instead of being squeezed in, which would favour some results.
         </p>
         <p>
@@ -230,7 +228,7 @@ export function PasswordTool() {
           The words come from the EFF Long Wordlist of the Electronic Frontier Foundation (7776 words, made for
           passphrases; Creative Commons Attribution 3.0 US).
         </p>
-      </div>
+      </Explanation>
     </>
   )
 }

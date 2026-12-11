@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { filterTools, GROUPS, parseTag, TAGS, type Group, type Tag, type Tool } from '../lib/tools'
 import { Button } from './Button'
 import { Choice } from './Choice'
+import { fieldClass } from './styles'
 
 const TAG_NAMES: Record<Tag, string> = {
   security: 'Security',
@@ -73,7 +74,7 @@ export function HomePage() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search the tools"
           autoFocus
-          className="w-full rounded-lg border border-border bg-surface px-4 py-3 text-text placeholder:text-text-muted"
+          className={`w-full ${fieldClass()}`}
         />
       </label>
 
@@ -131,7 +132,7 @@ export function HomePage() {
                   aria-expanded={open}
                   aria-controls={listId}
                   onClick={() => toggle(group)}
-                  className="-mx-2 -my-1 flex cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-2 py-1 font-[inherit] text-[length:inherit] tracking-[inherit] text-inherit uppercase hover:text-text"
+                  className="-mx-2 -my-1 flex cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-2 py-1 max-sm:min-h-11 font-[inherit] text-[length:inherit] tracking-[inherit] text-inherit uppercase hover:text-text"
                 >
                   <svg
                     viewBox="0 0 12 12"

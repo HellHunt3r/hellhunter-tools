@@ -4,6 +4,8 @@ node_modules
 dist
 docs
 *.md
+# The site shows the changelog (src/lib/changelog.ts), so the build reads it.
+!CHANGELOG.md
 compose.yml
 Dockerfile
 .dockerignore

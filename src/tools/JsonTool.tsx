@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { Choice } from '../components/Choice'
 import { CopyButton } from '../components/CopyButton'
+import { Explanation } from '../components/Explanation'
 import { TextBox } from '../components/TextBox'
 import { beginning, download, LARGE, size } from '../lib/bigtext'
 import type { Converted, Format, Indent, Target } from '../lib/convert'
@@ -9,7 +10,7 @@ import type { ConvertReply, ConvertRequest } from '../lib/convert.worker'
 
 const EXAMPLE = `{"service":"api","replicas":3,"image":{"name":"registry.example/api","tag":"1.4.2"},
 "ports":[8080,8443],"env":{"LOG_LEVEL":"info","FEATURE_X":"on"},"limits":{"cpu":0.50,"memory":"512Mi"},
-"notes":"Paste your own JSON or YAML here.\\nNothing is sent anywhere."}`
+"notes":"Paste your own JSON or YAML here.\\nThis text is only an example."}`
 
 const FROM: { value: Format | 'auto'; label: string }[] = [
   { value: 'auto', label: 'Detect' },
@@ -117,12 +118,12 @@ export function JsonTool() {
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="flex flex-wrap gap-x-8 gap-y-4">
         <Choice legend="Read the input as" name="from" options={FROM} value={from} onChange={setFrom} />
         <Choice legend="Write" name="to" options={TO} value={to} onChange={setTo} />
       </div>
       {to !== 'json-min' && (
-        <div className="mt-4 sm:max-w-sm">
+        <div className="mt-4">
           <Choice
             legend="Indent"
             name="indent"
@@ -176,6 +177,7 @@ export function JsonTool() {
             value={beginning(output)}
             rows={lines(input)}
             wrap={false}
+            note={output === '' && !working ? 'The result appears here.' : undefined}
             actions={
               <>
                 <CopyButton text={output} label={largeOutput ? 'Copy all' : 'Copy'} />
@@ -191,10 +193,9 @@ export function JsonTool() {
         </div>
       </div>
 
-      <div className="mt-8 flex max-w-2xl flex-col gap-3 text-sm text-text-muted">
+      <Explanation lead="JSON is checked strictly, as a program would read it: no comments, no trailing commas, double quotes only.">
         <p className="m-0">
-          JSON is checked strictly, as a program would read it: no comments, no trailing commas, double quotes only. When
-          it is formatted or minified, only the white space changes. Every number, string and key is copied as it was
+          When JSON is formatted or minified, only the white space changes. Every number, string and key is copied as it was
           written, so a large number such as <code>12345678901234567890</code> or a price such as <code>1.10</code> is
           not rounded.
         </p>
@@ -207,9 +208,9 @@ export function JsonTool() {
         <p className="m-0">
           With “Detect”, text that opens with <code>{'{'}</code> or <code>[</code> is read as JSON; choose YAML by hand
           for YAML written with brackets. A text of several megabytes is best opened as a file: the boxes then show
-          only its beginning, which keeps the page quick, and the whole result can be copied or downloaded. Everything is computed on this page and nothing is sent or stored anywhere.
+          only its beginning, which keeps the page quick, and the whole result can be copied or downloaded.
         </p>
-      </div>
+      </Explanation>
     </>
   )
 }

@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { Checkbox } from '../components/Checkbox'
+import { Explanation } from '../components/Explanation'
+import { fieldClass } from '../components/styles'
+import { StatusLine } from '../components/StatusLine'
 import { TextBox } from '../components/TextBox'
 import { FLAGS, MOST, pieces, type Flag, type Found } from '../lib/regex'
 import type { RegexReply, RegexRequest } from '../lib/regex.worker'
@@ -143,20 +146,16 @@ export function RegexTool() {
         type="text"
         value={pattern}
         onChange={(e) => setPattern(e.target.value)}
-        placeholder="(?<year>\d{4})-(\d{2})"
+        placeholder="For example a date: \d{4}-\d{2}-\d{2}"
         spellCheck={false}
         autoCorrect="off"
         autoCapitalize="off"
         autoComplete="off"
         autoFocus
         aria-invalid={error ? true : undefined}
-        className={`block w-full rounded-lg border bg-surface px-3 py-2.5 font-mono text-text placeholder:text-text-muted ${
-          error ? 'border-danger' : 'border-border'
-        }`}
+        className={`block w-full ${fieldClass({ mono: true, error: Boolean(error) })}`}
       />
-      <p role="alert" className="mt-1.5 mb-0 min-h-5 text-sm text-danger">
-        {error}
-      </p>
+      <StatusLine error={error} />
 
       <fieldset className="m-0 mt-2 border-0 p-0">
         <legend className="mb-2 p-0 text-sm text-text-muted">Flags</legend>
@@ -206,7 +205,7 @@ export function RegexTool() {
       </div>
 
       <p role="status" className="mt-5 mb-0 min-h-5 text-sm text-text-muted">
-        {working && pattern !== '' ? 'Working…' : count}
+        {working && pattern !== '' ? 'Working…' : count || 'Matches appear here.'}
       </p>
 
       {found && found.matches.length > 0 && shown && (
@@ -276,19 +275,18 @@ export function RegexTool() {
         </>
       )}
 
-      <div className="mt-8 flex max-w-2xl flex-col gap-3 text-sm text-text-muted">
+      <Explanation lead="The expression is run by your browser’s own engine, so it follows the JavaScript rules.">
         <p className="m-0">
-          The expression is run by your browser’s own engine, so it follows the JavaScript rules. Other languages
+          Other languages
           differ in places: Python writes a named group as <code>(?P&lt;name&gt;…)</code>, and PCRE knows possessive
           repeats that JavaScript does not. Without the flag g only the first match is looked for. Positions count
           from 0 in the units JavaScript uses, so an emoji takes two.
         </p>
         <p className="m-0">
           An expression can take minutes or longer on an unlucky text. It runs in the background and is stopped after
-          two seconds, so the page stays usable. Everything is computed on this page and nothing is sent or stored
-          anywhere.
+          two seconds, so the page stays usable.
         </p>
-      </div>
+      </Explanation>
     </>
   )
 }

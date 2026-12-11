@@ -1,20 +1,35 @@
 import type { ReactNode } from 'react'
 import { BUILD_COMMIT, REPO_URL } from '../lib/build'
-import { PRIVACY_PATH, PRIVACY_TITLE } from '../lib/routes'
+import { TAP_LINK } from './styles'
+import { ABOUT_PATH, CHANGELOG_PATH, PRIVACY_PATH, PRIVACY_TITLE } from '../lib/routes'
 
-/** The frame every page shares: the site name on top, the promises and the
- * source link at the bottom. */
+/** The frame every page shares: the site name and the links to the privacy
+ * page (drawn as a pill, so it stands out), the about page and the source on
+ * top; the promises and the commit the site was built from at the bottom. */
 export function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-screen max-w-4xl flex-col px-4 sm:px-6">
       <header className="flex items-center justify-between py-5">
-        <a href="/" className="flex items-center gap-2.5 text-lg font-semibold text-text no-underline">
+        <a href="/" className="flex items-center gap-2.5 text-lg font-semibold whitespace-nowrap text-text no-underline max-sm:min-h-11">
           <img src="/favicon.svg" alt="" width={28} height={28} />
           HellHunter Tools
         </a>
-        <a href={REPO_URL} className="text-sm text-text-muted hover:text-accent">
-          Source
-        </a>
+        <nav className="flex items-center gap-4">
+          <a
+            href={PRIVACY_PATH}
+            className={`rounded-full border border-accent px-3 py-1 text-sm font-medium text-accent no-underline hover:bg-accent hover:text-bg ${TAP_LINK}`}
+          >
+            <span className="sm:hidden">Privacy</span>
+            <span className="hidden sm:inline">{PRIVACY_TITLE}</span>
+          </a>
+          <a href={ABOUT_PATH} className={`text-sm text-text-muted hover:text-accent max-sm:justify-center ${TAP_LINK}`}>
+            About
+          </a>
+          {/* On a narrow screen the source link is in the footer only. */}
+          <a href={REPO_URL} className="hidden text-sm text-text-muted hover:text-accent sm:inline">
+            Source
+          </a>
+        </nav>
       </header>
 
       <main className="flex-1 pb-12">{children}</main>
@@ -25,21 +40,21 @@ export function Layout({ children }: { children: ReactNode }) {
           is clearly marked before you open it; no other tool sends anything anywhere.
         </p>
         <p className="mt-2 mb-0">
-          <a href={PRIVACY_PATH} className="text-accent">
-            {PRIVACY_TITLE}
-          </a>
-          {' · '}
-          <a href={REPO_URL} className="text-accent">
+          <a href={REPO_URL} className={`text-accent ${TAP_LINK}`}>
             Open source
           </a>
           {BUILD_COMMIT && (
             <>
               {' · built from commit '}
-              <a href={`${REPO_URL}/commit/${BUILD_COMMIT}`} className="font-mono text-accent">
+              <a href={`${REPO_URL}/commit/${BUILD_COMMIT}`} className={`font-mono text-accent ${TAP_LINK}`}>
                 {BUILD_COMMIT.slice(0, 7)}
               </a>
             </>
           )}
+          {' · '}
+          <a href={CHANGELOG_PATH} className={`text-accent ${TAP_LINK}`}>
+            What’s new
+          </a>
         </p>
       </footer>
     </div>

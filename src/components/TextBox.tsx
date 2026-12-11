@@ -1,6 +1,9 @@
 import { useId, type ReactNode } from 'react'
+import { Actions } from './Actions'
+import { StatusLine } from './StatusLine'
 
-/** A labelled text area for input or output, with an error line below it.
+/** A labelled text area for input or output. Under it one reserved line for
+ * an error or a note, then the buttons that act on this box.
  * Spell check, auto-correct and auto-complete are off: the tools hold tokens
  * and secrets, and a browser's spell check may send what is typed to a
  * service. */
@@ -9,6 +12,7 @@ export function TextBox({
   value,
   onChange,
   error,
+  note,
   rows = 5,
   placeholder,
   actions,
@@ -19,6 +23,9 @@ export function TextBox({
   /** Without it the box is read-only output. */
   onChange?: (value: string) => void
   error?: string
+  /** A muted line under the box while there is no error, such as what
+   * will appear in an empty output. */
+  note?: string
   rows?: number
   placeholder?: string
   /** Buttons shown under the box, such as copy. */
@@ -46,15 +53,12 @@ export function TextBox({
         autoComplete="off"
         wrap={wrap ? undefined : 'off'}
         aria-invalid={error ? true : undefined}
-        className={`block w-full resize-y rounded-lg border bg-surface p-3 font-mono text-[13px] text-text placeholder:text-text-muted sm:text-sm ${
+        className={`block w-full resize-y rounded-lg border bg-surface p-3 font-mono text-[13px] text-text placeholder:font-display placeholder:text-text-muted sm:text-sm ${
           wrap ? 'break-all' : 'whitespace-pre'
         } ${error ? 'border-danger' : 'border-border'}`}
       />
-      {/* Always there, so a message does not move the page when it appears. */}
-      <p role="alert" className="mt-1.5 mb-0 min-h-5 text-sm text-danger">
-        {error}
-      </p>
-      {actions && <div className="mt-1 flex flex-wrap items-center gap-3">{actions}</div>}
+      <StatusLine error={error} note={note} />
+      {actions && <Actions>{actions}</Actions>}
     </div>
   )
 }

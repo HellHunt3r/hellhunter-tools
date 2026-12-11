@@ -56,10 +56,14 @@ tool, because that is never sent.
 ### Check it yourself
 
 The site has a page, [Privacy and how to check it](https://tools.hellhunter.dev/privacy)
-(`/privacy`, linked at the foot of every page), with the steps to test each
+(`/privacy`, linked at the top of every page), with the steps to test each
 promise: the network tab, the policy header, the browser's storage, and
 building the commit the site names and comparing the files. A build of the
 same commit gives the same files, byte for byte.
+
+Next to it is an about page (`/about`): why the site exists, and that it is a
+personal, non-commercial project. What changed with each release is on
+`/changelog`, linked at the foot of every page.
 
 ### The Content Security Policy
 
@@ -147,7 +151,8 @@ The public repository, <https://github.com/HellHunt3r/hellhunter-tools>, is a
 published copy of the code with one commit per release of the site. The work
 is done elsewhere and each release is copied over, so the history there is
 the list of releases. The commit named at the foot of every page of the site
-is one of them.
+is one of them. What each release changed is in [CHANGELOG.md](CHANGELOG.md),
+which the site shows as its What's new page.
 
 Pull requests are not accepted for now, and there is no issue tracker. To
 report a security problem, see [SECURITY.md](SECURITY.md).
@@ -166,6 +171,11 @@ Adding a tool takes three steps: an entry in `src/lib/tools.ts`, a component
 in `src/tools/`, and a line in `src/tools/index.ts`. A test fails when the
 three do not match. Logic goes into `src/lib/` with tests; the component
 only shows it.
+
+How a page looks, reads and behaves is written down in
+[`docs/DESIGN.md`](docs/DESIGN.md): where actions sit, what an empty result
+shows, which button may be primary. A new tool follows it and uses the shared
+pieces in `src/components/`.
 
 Each entry has one group and one or more tags. The group is the tool's
 section on the start page. The tags (`TAGS` in `src/lib/tools.ts`) are what

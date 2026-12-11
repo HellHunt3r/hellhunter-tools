@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Button } from '../components/Button'
 import { Choice } from '../components/Choice'
 import { CopyButton } from '../components/CopyButton'
+import { Explanation } from '../components/Explanation'
+import { fieldClass } from '../components/styles'
 import { TextBox } from '../components/TextBox'
 import { utf8Encode } from '../lib/encoding'
 import {
@@ -152,7 +154,11 @@ export function HashTool() {
               </span>
             </label>
             <div className="mt-4 min-h-24" aria-live="polite">
-              {run && <FileResult run={run} matched={matched === run.algorithm} onCancel={cancel} />}
+              {run ? (
+                <FileResult run={run} matched={matched === run.algorithm} onCancel={cancel} />
+              ) : (
+                <p className="m-0 text-sm text-text-muted">The file’s hash appears here.</p>
+              )}
             </div>
           </>
         )}
@@ -169,7 +175,7 @@ export function HashTool() {
           autoCorrect="off"
           autoCapitalize="off"
           autoComplete="off"
-          className="block w-full rounded-lg border border-border bg-surface px-3 py-2 font-mono text-[13px] text-text placeholder:font-display placeholder:text-text-muted sm:text-sm"
+          className={`block w-full ${fieldClass({ mono: true })}`}
         />
       </label>
       <p role="status" className="mt-2 mb-0 min-h-6 text-sm">
@@ -184,12 +190,18 @@ export function HashTool() {
         </dl>
       )}
 
-      <p className="mt-8 max-w-2xl text-sm text-text-muted">
-        Text is hashed as UTF-8, exactly as typed: a line break at the end changes the result (<code>echo</code> adds
-        one, <code>printf</code> does not). The results are the same as from <code>sha256sum</code>,{' '}
-        <code>sha512sum</code> and <code>sha1sum</code>. Everything is computed on this page; neither the text nor the
-        file is sent or stored anywhere.
-      </p>
+      <Explanation
+        lead={
+          <>
+            Text is hashed as UTF-8, exactly as typed: a line break at the end changes the result (<code>echo</code>{' '}
+            adds one, <code>printf</code> does not).
+          </>
+        }
+      >
+        <p>
+          The results are the same as from <code>sha256sum</code>, <code>sha512sum</code> and <code>sha1sum</code>.
+        </p>
+      </Explanation>
     </>
   )
 }

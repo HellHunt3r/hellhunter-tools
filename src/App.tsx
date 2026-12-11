@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
+import { AboutPage } from './components/AboutPage'
+import { ChangelogPage } from './components/ChangelogPage'
 import { HomePage } from './components/HomePage'
 import { Layout } from './components/Layout'
 import { NotFoundPage } from './components/NotFoundPage'
 import { PrivacyPage } from './components/PrivacyPage'
 import { ToolPage } from './components/ToolPage'
-import { PRIVACY_TITLE, resolveRoute } from './lib/routes'
+import { ABOUT_TITLE, CHANGELOG_TITLE, PRIVACY_TITLE, resolveRoute } from './lib/routes'
 import { TOOL_PAGES } from './tools'
 
 const SITE = 'HellHunter Tools'
@@ -16,9 +18,13 @@ export default function App() {
       ? `${route.tool.name} · ${SITE}`
       : route.page === 'privacy'
         ? `${PRIVACY_TITLE} · ${SITE}`
-        : route.page === 'notFound'
-          ? `Page not found · ${SITE}`
-          : SITE
+        : route.page === 'about'
+          ? `${ABOUT_TITLE} · ${SITE}`
+          : route.page === 'changelog'
+            ? `${CHANGELOG_TITLE} · ${SITE}`
+            : route.page === 'notFound'
+              ? `Page not found · ${SITE}`
+              : SITE
 
   useEffect(() => {
     document.title = title
@@ -45,6 +51,20 @@ export default function App() {
     return (
       <Layout>
         <PrivacyPage />
+      </Layout>
+    )
+  }
+  if (route.page === 'about') {
+    return (
+      <Layout>
+        <AboutPage />
+      </Layout>
+    )
+  }
+  if (route.page === 'changelog') {
+    return (
+      <Layout>
+        <ChangelogPage />
       </Layout>
     )
   }

@@ -15,7 +15,7 @@ export function Checkbox({
   className?: string
 }) {
   return (
-    <label className={`group flex cursor-pointer items-center gap-2.5 text-sm ${className}`}>
+    <label className={`group flex cursor-pointer items-center gap-2.5 text-sm max-sm:min-h-11 ${className}`}>
       <input
         type="checkbox"
         className="peer sr-only"

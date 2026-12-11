@@ -2,6 +2,9 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { Button } from '../components/Button'
 import { Choice } from '../components/Choice'
 import { CopyButton } from '../components/CopyButton'
+import { Explanation } from '../components/Explanation'
+import { TextField } from '../components/Field'
+import { fieldClass } from '../components/styles'
 import {
   dateToInstant,
   describeIn,
@@ -25,56 +28,6 @@ const UNIT_OPTIONS: { value: UnitChoice; label: string }[] = [
   ...UNITS.map((u) => ({ value: u.unit, label: u.label })),
 ]
 
-const FIELD = 'block w-full rounded-lg border bg-surface px-3 py-2 font-mono text-sm text-text placeholder:text-text-muted'
-
-/** A one-line field with its label and, below it, an error or a note. The
- * line below is always there, so a message does not move the page. */
-function Field({
-  label,
-  value,
-  onChange,
-  placeholder,
-  inputMode,
-  error,
-  note,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  placeholder: string
-  inputMode?: 'decimal' | 'text'
-  error?: string
-  note?: string
-}) {
-  const id = useId()
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm text-text-muted">
-        {label}
-      </label>
-      <input
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        inputMode={inputMode}
-        spellCheck={false}
-        autoCorrect="off"
-        autoCapitalize="off"
-        autoComplete="off"
-        aria-invalid={error ? true : undefined}
-        className={`${FIELD} ${error ? 'border-danger' : 'border-border'}`}
-      />
-      <p role="alert" className="mt-1.5 mb-0 text-sm text-danger empty:hidden">
-        {error}
-      </p>
-      <p role="status" className={`mt-1.5 mb-0 min-h-5 text-sm text-text-muted ${error ? 'hidden' : ''}`}>
-        {note}
-      </p>
-    </div>
-  )
-}
-
 function ZoneSelect({
   label,
   value,
@@ -95,7 +48,7 @@ function ZoneSelect({
       <label htmlFor={id} className="mb-1.5 block text-sm text-text-muted">
         {label}
       </label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={`${FIELD} border-border`}>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={`block w-full ${fieldClass({ mono: true })}`}>
         {empty && <option value="">{empty}</option>}
         {zones.map((zone) => (
           <option key={zone} value={zone}>
@@ -201,21 +154,23 @@ export function TimeTool() {
       <Choice legend="Unit of the Unix time" name="unit" options={UNIT_OPTIONS} value={unit} onChange={setUnit} />
 
       <div className="mt-4 grid gap-x-4 gap-y-2 md:grid-cols-2">
-        <Field
+        <TextField
+          mono
           label="Unix time"
           value={unixText}
           onChange={(text) => setTyped({ side: 'unix', text })}
-          placeholder="1700000000"
+          placeholder="For example 1700000000"
           inputMode="decimal"
           error={unixError}
           note={unixNote}
         />
         <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
-          <Field
+          <TextField
+            mono
             label="Date and time"
             value={dateText}
             onChange={(text) => setTyped({ side: 'date', text })}
-            placeholder="2026-03-29 14:30:00"
+            placeholder="For example 2026-03-29 14:30:00"
             error={dateError}
           />
           <ZoneSelect label="Time zone" value={zone} onChange={setZone} zones={zones} />
@@ -226,8 +181,12 @@ export function TimeTool() {
         {dateNote}
       </p>
 
-      <dl aria-label="Result" className="mt-4 mb-0 min-h-14 rounded-lg border border-border bg-surface">
-        {ms !== null && (
+      {ms === null ? (
+        <p className="mt-4 mb-0 flex min-h-14 items-center rounded-lg border border-border bg-surface px-3 text-sm text-text-muted sm:px-4">
+          The time in each form appears here.
+        </p>
+      ) : (
+        <dl aria-label="Result" className="mt-4 mb-0 min-h-14 rounded-lg border border-border bg-surface">
           <>
             <Row label="Unix time in seconds" value={formatUnix(ms, 's')} />
             <Row label="Unix time in milliseconds" value={formatUnix(ms, 'ms')} />
@@ -236,16 +195,16 @@ export function TimeTool() {
             {other && other !== zone && other !== 'UTC' && zoneRow(other, other)}
             <Row label="From now" value={fromNow(ms, now)} copy={false} />
           </>
-        )}
-      </dl>
+        </dl>
+      )}
 
       <div className="mt-4 max-w-sm">
         <ZoneSelect label="Also show in" value={other} onChange={setOther} zones={zones} empty="No other time zone" />
       </div>
 
-      <div className="mt-8 max-w-2xl space-y-3 text-sm text-text-muted">
+      <Explanation lead="Type in either field; the other one and the results follow.">
         <p>
-          Type in either field; the other one and the results follow. Unix time counts the seconds since 1 January
+          Unix time counts the seconds since 1 January
           1970, 00:00 UTC, and is the same everywhere: only the date written next to it depends on the time zone. On
           “Automatic”, a number of up to 11 digits is read as seconds, up to 14 as milliseconds, up to 17 as
           microseconds and a longer one as nanoseconds. What is finer than a millisecond is dropped.
@@ -259,9 +218,9 @@ export function TimeTool() {
           Where a time zone changes its clocks, one hour a year does not exist and one comes twice. The page says so
           when your time falls into one of them. The rules for every time zone, past and future, come from your
           browser, so a date many years ahead follows the rules known today. Leap seconds are not counted, as in
-          Unix time itself. Everything is computed on this page and nothing is sent or stored anywhere.
+          Unix time itself.
         </p>
-      </div>
+      </Explanation>
     </>
   )
 }

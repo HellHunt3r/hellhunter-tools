@@ -1,7 +1,11 @@
 import { useState } from 'react'
+import { Actions } from '../components/Actions'
 import { Button } from '../components/Button'
 import { CopyButton } from '../components/CopyButton'
+import { Explanation } from '../components/Explanation'
+import { fieldClass } from '../components/styles'
 import { NumberField } from '../components/NumberField'
+import { StatusLine } from '../components/StatusLine'
 import { BITS } from '../lib/ip'
 import { contains, formatCount, NETMASKS, prefixForHosts, spanning, subnet, type Containment, type Subnet } from '../lib/subnet'
 
@@ -41,7 +45,6 @@ export function SubnetTool() {
   const wantedCount = /^\d+$/.test(wanted.trim()) ? BigInt(wanted.trim()) : null
   const wantedPrefix = net && wantedCount !== null ? prefixForHosts(net.family, wantedCount) : null
   const bits = BITS[net?.family ?? 4]
-  const field = 'rounded-lg border border-border bg-surface px-3 py-2 font-mono text-sm text-text'
 
   return (
     <>
@@ -60,13 +63,9 @@ export function SubnetTool() {
         autoComplete="off"
         autoFocus
         aria-invalid={result && !result.ok ? true : undefined}
-        className={`block w-full rounded-lg border bg-surface px-3 py-2.5 font-mono text-text placeholder:font-display placeholder:text-text-muted ${
-          result && !result.ok ? 'border-danger' : 'border-border'
-        }`}
+        className={`block w-full ${fieldClass({ mono: true, error: Boolean(result && !result.ok) })}`}
       />
-      <p role="alert" className="mt-1.5 mb-0 min-h-5 text-sm text-danger">
-        {result && !result.ok ? result.error : ''}
-      </p>
+      <StatusLine error={result && !result.ok ? result.error : undefined} />
 
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-text-muted">
         <span>Try:</span>
@@ -101,7 +100,7 @@ export function SubnetTool() {
                 value={net?.prefix ?? ''}
                 disabled={!net}
                 onChange={(e) => setPrefix(Number(e.target.value))}
-                className={`block disabled:opacity-50 ${field}`}
+                className={`block ${fieldClass({ mono: true })}`}
               >
                 {!net && <option value="">255.255.255.0 (/24)</option>}
                 {NETMASKS.map((mask, prefix) => (
@@ -125,7 +124,7 @@ export function SubnetTool() {
                 value={wanted}
                 onChange={(e) => setWanted(e.target.value)}
                 placeholder="e.g. 500"
-                className={`w-32 placeholder:font-display placeholder:text-text-muted ${field}`}
+                className={`w-32 ${fieldClass({ mono: true })}`}
               />
               <Button onClick={() => wantedPrefix !== null && setPrefix(wantedPrefix)} disabled={wantedPrefix === null}>
                 {wantedPrefix === null ? 'Set prefix' : `Use /${wantedPrefix}`}
@@ -146,6 +145,8 @@ export function SubnetTool() {
         </p>
       </fieldset>
 
+      {!net && <p className="mt-6 mb-0 text-sm text-text-muted">The network’s details appear here.</p>}
+
       {net && (
         <>
           <dl className="mt-6 mb-0 overflow-hidden rounded-lg border border-border">
@@ -157,9 +158,9 @@ export function SubnetTool() {
             ))}
           </dl>
           {net.note && <p className="mt-3 mb-0 text-sm text-text-muted">{net.note}</p>}
-          <div className="mt-4">
+          <Actions className="mt-3">
             <CopyButton text={asText} label="Copy all" />
-          </div>
+          </Actions>
         </>
       )}
 
@@ -167,11 +168,12 @@ export function SubnetTool() {
 
       <Spanning onOpen={setInput} />
 
-      <p className="mt-8 max-w-2xl text-sm text-text-muted">
-        The prefix says how many leading bits of the address name the network; the rest number the addresses in it. In
-        IPv4 the first address of a network names it and the last is for broadcast, so neither is usable for a device;
-        IPv6 has no such rule. Everything is calculated on this page and nothing is sent anywhere.
-      </p>
+      <Explanation lead="The prefix says how many leading bits of the address name the network; the rest number the addresses in it.">
+        <p>
+          In IPv4 the first address of a network names it and the last is for broadcast, so neither is usable for a
+          device; IPv6 has no such rule.
+        </p>
+      </Explanation>
     </>
   )
 }
@@ -205,7 +207,7 @@ function AddressField({
         autoCorrect="off"
         autoCapitalize="off"
         autoComplete="off"
-        className="block w-full rounded-lg border border-border bg-surface px-3 py-2.5 font-mono text-text placeholder:font-display placeholder:text-text-muted"
+        className={`block w-full ${fieldClass({ mono: true })}`}
       />
     </div>
   )
@@ -253,19 +255,19 @@ function Contains({ current, onOpen }: { current: string | undefined; onOpen: (c
           placeholder="192.168.1.0/24"
         />
       </div>
-      <p role="alert" className="mt-1.5 mb-0 min-h-5 text-sm text-danger">
-        {result && !result.ok ? result.error : ''}
-      </p>
+      <StatusLine error={result && !result.ok ? result.error : undefined} />
 
       <p role="status" className="mt-1 mb-0 min-h-6">
-        {found && said && (
+        {found && said ? (
           <>
             <strong className={found.inside ? 'text-ok' : 'text-danger'}>{said.verdict}.</strong> {said.rest}
           </>
+        ) : (
+          !result && <span className="text-sm text-text-muted">The answer appears here.</span>
         )}
       </p>
 
-      <div className="mt-3 flex flex-wrap items-center gap-3">
+      <Actions className="mt-3">
         <Button onClick={() => current && setNetwork(current)} disabled={!current || current === network.trim()}>
           {current ? `Use ${current} from above` : 'Use the network from above'}
         </Button>
@@ -279,7 +281,7 @@ function Contains({ current, onOpen }: { current: string | undefined; onOpen: (c
             Show the network’s details above
           </Button>
         )}
-      </div>
+      </Actions>
     </section>
   )
 }
@@ -301,9 +303,10 @@ function Spanning({ onOpen }: { onOpen: (cidr: string) => void }) {
         <AddressField id="span-first" label="First address" value={first} onChange={setFirst} placeholder="192.168.1.10" />
         <AddressField id="span-second" label="Second address" value={second} onChange={setSecond} placeholder="192.168.2.10" />
       </div>
-      <p role="alert" className="mt-1.5 mb-0 min-h-5 text-sm text-danger">
-        {result && !result.ok ? result.error : ''}
-      </p>
+      <StatusLine
+        error={result && !result.ok ? result.error : undefined}
+        note={net ? undefined : 'The smallest network for both appears here.'}
+      />
 
       {net && (
         <>
@@ -325,7 +328,7 @@ function Spanning({ onOpen }: { onOpen: (cidr: string) => void }) {
                 </div>
               ))}
           </dl>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Actions className="mt-3">
             <Button
               onClick={() => {
                 onOpen(net.cidr)
@@ -335,7 +338,7 @@ function Spanning({ onOpen }: { onOpen: (cidr: string) => void }) {
               Show all details above
             </Button>
             <CopyButton text={net.cidr} label="Copy network" />
-          </div>
+          </Actions>
         </>
       )}
     </section>

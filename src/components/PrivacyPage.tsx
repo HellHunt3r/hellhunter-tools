@@ -3,6 +3,7 @@ import { BUILD_COMMIT, REPO_URL } from '../lib/build'
 import { POLICY, WORKER_POLICY } from '../lib/policy'
 import { PRIVACY_TITLE } from '../lib/routes'
 import { serverTools } from '../lib/tools'
+import { BackLink } from './BackLink'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -47,11 +48,7 @@ export function PrivacyPage() {
 
   return (
     <>
-      <p className="mt-6 mb-2 text-sm">
-        <a href="/" className="text-accent">
-          ← All tools
-        </a>
-      </p>
+      <BackLink />
       <h1 className="mt-0 mb-2 text-3xl font-semibold">{PRIVACY_TITLE}</h1>
       <p className="mt-0 mb-0 max-w-2xl text-text-muted">
         The point of this site is that you do not have to trust it. This page says what the site does and does not do,

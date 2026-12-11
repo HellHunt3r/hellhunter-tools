@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { Actions } from '../components/Actions'
 import { Button } from '../components/Button'
 import { Checkbox } from '../components/Checkbox'
 import { Choice } from '../components/Choice'
 import { CopyButton } from '../components/CopyButton'
+import { Explanation } from '../components/Explanation'
 import { NumberField } from '../components/NumberField'
 import { generateIds, MAX_COUNT, type IdKind } from '../lib/ids'
 
@@ -77,18 +79,21 @@ export function UuidTool() {
         className="block w-full resize-y overflow-x-auto rounded-lg border border-border bg-surface p-3 font-mono text-[13px] text-text sm:p-4 sm:text-base"
       />
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <Actions className="mt-4">
         <Button variant="primary" onClick={() => generate()}>
           Generate new
         </Button>
         <Button onClick={download}>Download as text</Button>
         <CopyButton text={text} label={shown.length > 1 ? 'Copy all' : 'Copy'} />
-      </div>
+      </Actions>
 
-      <p className="mt-8 max-w-2xl text-sm text-text-muted">
-        The values come from your browser’s secure random number generator (<code>crypto.getRandomValues</code>). They
-        are made on this page and are not sent or stored anywhere.
-      </p>
+      <Explanation
+        lead={
+          <>
+            The values come from your browser’s secure random number generator (<code>crypto.getRandomValues</code>).
+          </>
+        }
+      />
     </>
   )
 }

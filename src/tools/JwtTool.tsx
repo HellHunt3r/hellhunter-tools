@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '../components/Button'
 import { CopyButton } from '../components/CopyButton'
+import { Explanation } from '../components/Explanation'
 import { TextBox } from '../components/TextBox'
 import { decodeJwt, exampleToken, relativeTime, type JwtStatus } from '../lib/jwt'
 
@@ -26,6 +27,8 @@ export function JwtTool() {
 
   const result = token.trim() === '' ? null : decodeJwt(token, now)
   const jwt = result?.ok ? result.value : null
+  // Both boxes are as tall as the payload needs, so their buttons line up.
+  const rows = jwt ? Math.min(20, Math.max(6, jwt.payload.split('\n').length)) : 6
 
   return (
     <>
@@ -46,6 +49,8 @@ export function JwtTool() {
         }
       />
 
+      {!jwt && <p className="mt-6 mb-0 text-sm text-text-muted">The header, the payload and its times appear here.</p>}
+
       {jwt && (
         <>
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -64,11 +69,11 @@ export function JwtTool() {
           </p>
 
           <div className="mt-6 grid gap-4 md:grid-cols-2">
-            <TextBox label="Header" value={jwt.header} rows={6} actions={<CopyButton text={jwt.header} />} />
+            <TextBox label="Header" value={jwt.header} rows={rows} actions={<CopyButton text={jwt.header} />} />
             <TextBox
               label="Payload"
               value={jwt.payload}
-              rows={Math.min(20, Math.max(6, jwt.payload.split('\n').length))}
+              rows={rows}
               actions={<CopyButton text={jwt.payload} />}
             />
           </div>
@@ -99,11 +104,11 @@ export function JwtTool() {
         </>
       )}
 
-      <p className="mt-8 max-w-2xl text-sm text-text-muted">
-        A JWT is a credential: whoever has it can use it until it expires. It is read on this page and is not sent or
-        stored anywhere. The header and payload of a JWT are only encoded, not encrypted, so anyone who holds the token
-        can read them.
-      </p>
+      <Explanation lead="A JWT is a credential: whoever has it can use it until it expires.">
+        <p>
+          The header and payload of a JWT are only encoded, not encrypted, so anyone who holds the token can read them.
+        </p>
+      </Explanation>
     </>
   )
 }

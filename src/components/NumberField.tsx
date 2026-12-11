@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 
 const STEP =
-  'flex w-9 shrink-0 cursor-pointer items-center justify-center text-text-muted transition-colors hover:bg-surface-2 hover:text-accent disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-text-muted'
+  'flex w-9 max-sm:w-11 shrink-0 cursor-pointer items-center justify-center text-text-muted transition-colors hover:bg-surface-2 hover:text-accent disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-text-muted'
 
 /** A whole number between two limits, with a minus and a plus button in
  * the site's look in place of the browser's own small arrows (those are
@@ -41,7 +41,7 @@ export function NumberField({
         {label}
       </label>
       <div
-        className={`inline-flex ${mono ? 'h-[38px]' : 'h-[42px]'} items-stretch rounded-lg border border-border bg-surface has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent ${off ? 'opacity-50' : ''}`}
+        className={`inline-flex h-9.5 items-stretch max-sm:h-11 rounded-lg border border-border bg-surface has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent ${off ? 'opacity-50' : ''}`}
       >
         <button
           type="button"
@@ -68,7 +68,7 @@ export function NumberField({
             if (/^\d+$/.test(text) && next >= min && next <= max) onChange(next)
           }}
           onBlur={() => setDraft(null)}
-          className={`w-16 min-w-0 bg-transparent px-1 text-center text-text outline-none! ${mono ? 'font-mono text-sm' : ''}`}
+          className={`w-16 min-w-0 bg-transparent px-1 text-center text-sm text-text outline-none! ${mono ? 'font-mono' : ''}`}
         />
         <button
           type="button"

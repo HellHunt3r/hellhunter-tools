@@ -10,7 +10,7 @@ export function Button({ variant = 'plain', className = '', ...rest }: Props) {
   return (
     <button
       type="button"
-      className={`cursor-pointer rounded-lg border px-4 py-2 text-sm font-semibold disabled:cursor-default disabled:opacity-50 ${look} ${className}`}
+      className={`cursor-pointer rounded-lg border px-4 py-2 text-sm font-semibold max-sm:min-h-11 max-sm:min-w-11 disabled:cursor-default disabled:opacity-50 ${look} ${className}`}
       {...rest}
     />
   )

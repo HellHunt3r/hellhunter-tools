@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Actions } from '../components/Actions'
 import { Button } from '../components/Button'
 import { Checkbox } from '../components/Checkbox'
 import { Choice } from '../components/Choice'
 import { CopyButton } from '../components/CopyButton'
+import { Explanation } from '../components/Explanation'
 import { TextBox } from '../components/TextBox'
 import { beginning, download, LARGE, size } from '../lib/bigtext'
 import { remarks, splitLines, summary, unified, type Block, type Compared, type Lines, type Part } from '../lib/diff'
@@ -392,7 +394,7 @@ export function DiffTool() {
         {box('right', 'Changed', 'Paste the second text')}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <Actions className="mt-3">
         <Button
           onClick={() => {
             setTexts(EXAMPLE)
@@ -422,7 +424,7 @@ export function DiffTool() {
         >
           Clear
         </Button>
-      </div>
+      </Actions>
 
       <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-4">
         <Choice legend="Show the lines" name="view" options={VIEWS} value={view} onChange={setView} />
@@ -433,7 +435,7 @@ export function DiffTool() {
       </div>
 
       <p role="status" className="mt-5 mb-0 min-h-6">
-        {status}
+        {status || <span className="text-sm text-text-muted">The differences appear here.</span>}
       </p>
       {shown && !working && (
         <div className="text-sm text-notice">
@@ -481,19 +483,24 @@ export function DiffTool() {
               have all of it.
             </p>
           )}
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Actions className="mt-3">
             <CopyButton text={patch} label="Copy as unified diff" />
             <Button onClick={() => download(patch, 'changes.diff')} disabled={patch === ''}>
               Download
             </Button>
-          </div>
+          </Actions>
         </>
       )}
 
-      <div className="mt-8 flex max-w-2xl flex-col gap-3 text-sm text-text-muted">
+      <Explanation
+        lead={
+          <>
+            The texts are compared line by line, the way <code>diff</code> and <code>git</code> do.
+          </>
+        }
+      >
         <p className="m-0">
-          The texts are compared line by line, the way <code>diff</code> and <code>git</code> do: the result is the
-          fewest removed and added lines that turn the original into the changed text. A removed line marked with − and
+          The result is the fewest removed and added lines that turn the original into the changed text. A removed line marked with − and
           an added one marked with + that stand against each other count as one changed line, and the words that differ
           in them are marked. A block that was moved shows as removed in one place and added in the other.
         </p>
@@ -504,11 +511,7 @@ export function DiffTool() {
           the format of <code>diff -u</code> and can be applied with <code>patch</code>, unless one of the ignore
           options is on.
         </p>
-        <p className="m-0">
-          Everything is computed on this page and nothing is sent or stored anywhere, so configuration files and logs
-          can be compared here.
-        </p>
-      </div>
+      </Explanation>
     </>
   )
 }

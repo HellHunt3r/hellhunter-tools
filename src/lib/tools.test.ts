@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pagePaths, PRIVACY_PATH, resolveRoute } from './routes'
+import { ABOUT_PATH, CHANGELOG_PATH, pagePaths, PRIVACY_PATH, resolveRoute } from './routes'
 import readme from '../../README.md?raw'
 import { filterTools, GROUPS, parseTag, searchTools, serverOrigins, serverTools, TAGS, TOOLS } from './tools'
 import { TOOL_PAGES } from '../tools'
@@ -143,7 +143,11 @@ describe('pagePaths', () => {
     expect(pagePaths()).toContain('/uuid')
     expect(pagePaths([...TOOLS, { ...TOOLS[0], slug: 'planned', ready: false }])).not.toContain('/planned')
     expect(new Set(pagePaths()).size).toBe(pagePaths().length)
-    for (const path of pagePaths()) expect(resolveRoute(path).page).toBe(path === PRIVACY_PATH ? 'privacy' : 'tool')
+    for (const path of pagePaths()) {
+      const fixed: Record<string, string> = { [PRIVACY_PATH]: 'privacy', [ABOUT_PATH]: 'about', [CHANGELOG_PATH]: 'changelog' }
+      const expected = fixed[path] ?? 'tool'
+      expect(resolveRoute(path).page).toBe(expected)
+    }
   })
 
   it('has the privacy page, which no tool may hide', () => {
@@ -151,5 +155,19 @@ describe('pagePaths', () => {
     expect(resolveRoute('/privacy/')).toEqual({ page: 'privacy' })
     expect(pagePaths()).toContain(PRIVACY_PATH)
     expect(TOOLS.map((t) => `/${t.slug}`)).not.toContain(PRIVACY_PATH)
+  })
+
+  it('has the about page, which no tool may hide', () => {
+    expect(resolveRoute('/about')).toEqual({ page: 'about' })
+    expect(resolveRoute('/about/')).toEqual({ page: 'about' })
+    expect(pagePaths()).toContain(ABOUT_PATH)
+    expect(TOOLS.map((t) => `/${t.slug}`)).not.toContain(ABOUT_PATH)
+  })
+
+  it('has the changelog page, which no tool may hide', () => {
+    expect(resolveRoute('/changelog')).toEqual({ page: 'changelog' })
+    expect(resolveRoute('/changelog/')).toEqual({ page: 'changelog' })
+    expect(pagePaths()).toContain(CHANGELOG_PATH)
+    expect(TOOLS.map((t) => `/${t.slug}`)).not.toContain(CHANGELOG_PATH)
   })
 })

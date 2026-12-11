@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button } from '../components/Button'
 import { Choice } from '../components/Choice'
 import { CopyButton } from '../components/CopyButton'
+import { Explanation } from '../components/Explanation'
 import { TextBox } from '../components/TextBox'
 import { decodeText, encodeText, FORMATS, type Format } from '../lib/encoding'
 
@@ -64,7 +65,15 @@ export function Base64Tool() {
           error={error?.side === 'text' ? error.message : undefined}
           rows={8}
           placeholder="Plain text"
-          actions={<CopyButton text={text} />}
+          note={text === '' ? 'Nothing to copy yet.' : undefined}
+          actions={
+            <>
+              <Button onClick={() => fromText('')} disabled={text === '' && encoded === ''}>
+                Clear
+              </Button>
+              <CopyButton text={text} />
+            </>
+          }
         />
         <TextBox
           label={`Encoded (${current?.label})`}
@@ -73,21 +82,17 @@ export function Base64Tool() {
           error={error?.side === 'encoded' ? error.message : undefined}
           rows={8}
           placeholder="Encoded value"
+          note={encoded === '' ? 'Nothing to copy yet.' : undefined}
           actions={<CopyButton text={encoded} />}
         />
       </div>
 
-      <div className="mt-4">
-        <Button onClick={() => fromText('')} disabled={text === '' && encoded === ''}>
-          Clear
-        </Button>
-      </div>
-
-      <p className="mt-8 max-w-2xl text-sm text-text-muted">
-        Text is read and written as UTF-8, so umlauts, emoji and other scripts come through. Decoding accepts both
-        Base64 alphabets, with or without padding. Encoding is not encryption: anyone can decode these values. The
-        conversion happens on this page and nothing is sent or stored anywhere.
-      </p>
+      <Explanation lead="Encoding is not encryption: anyone can decode these values.">
+        <p>
+          Text is read and written as UTF-8, so umlauts, emoji and other scripts come through. Decoding accepts both
+          Base64 alphabets, with or without padding.
+        </p>
+      </Explanation>
     </>
   )
 }

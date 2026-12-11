@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Button } from '../components/Button'
 import { Checkbox } from '../components/Checkbox'
 import { CopyButton } from '../components/CopyButton'
+import { Explanation } from '../components/Explanation'
 import { TextBox } from '../components/TextBox'
 import { clean, codePoint, describe, inspect, KINDS, MOST, summarize, utf8Hex, type Char, type Flag, type Kind } from '../lib/unicode'
 
@@ -153,7 +154,7 @@ export function UnicodeTool() {
       />
 
       <p role="status" className={`mt-5 mb-0 min-h-6 ${found && (found.flagged > 0 || found.mixed.length > 0) ? 'font-semibold text-notice' : ''}`}>
-        {found ? summarize(found) : ''}
+        {found ? summarize(found) : <span className="text-sm text-text-muted">What the text contains appears here.</span>}
       </p>
       {found?.cut && (
         <p className="mt-1 mb-0 text-sm text-text-muted">
@@ -274,13 +275,12 @@ export function UnicodeTool() {
         </>
       )}
 
-      <div className="mt-8 flex max-w-2xl flex-col gap-3 text-sm text-text-muted">
+      <Explanation lead="Some characters show nothing and still are part of a text; this page lists every character and flags those.">
         <p className="m-0">
-          Some characters show nothing and still are part of a text: a zero-width space inside a word, a control that
+          Such a character can be a zero-width space inside a word, a control that
           turns the reading direction so that code or a file name is shown in another order than it is stored, or
           invisible tags that spell out a message. A word can also be written with letters of two alphabets that look
-          the same, which is how a look-alike of a well-known domain is made. This page lists every character of the
-          text and flags these.
+          the same, which is how a look-alike of a well-known domain is made.
         </p>
         <p className="m-0">
           Not everything invisible is suspicious. The joiners inside an emoji, in Persian and in Indian scripts are part
@@ -291,9 +291,9 @@ export function UnicodeTool() {
           Two things are left out, because they need large tables of data: the names of all characters (only the
           flagged ones are named), and look-alikes within one alphabet or among symbols, such as the digit 1 and a
           small L. What a character is comes from your browser’s own Unicode data, so a very new character may show as
-          unassigned in an older browser. Everything is computed on this page and nothing is sent or stored anywhere.
+          unassigned in an older browser.
         </p>
-      </div>
+      </Explanation>
     </>
   )
 }

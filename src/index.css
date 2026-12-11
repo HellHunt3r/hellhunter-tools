@@ -1,4 +1,10 @@
-@import 'tailwindcss';
+/* Class names are looked for in the site's own files only. Without this the
+   stylesheet also picks up class names written in docs/ and scripts/, which
+   a container build and the published copy do not have, and the build would
+   no longer be the same everywhere. */
+@import 'tailwindcss' source(none);
+@source './';
+@source '../index.html';
 
 /* Colours and type for the whole site. No font file is shipped: the visitor's
    system font is used, and nothing is loaded from another host. */
