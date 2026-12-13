@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button } from '../components/Button'
+import { Command } from '../components/Command'
 import { CopyButton } from '../components/CopyButton'
 import type { Family } from '../lib/ip'
 import { explain, IP_ENDPOINTS, lookup, type Lookup } from '../lib/myip'
@@ -129,15 +130,9 @@ export function IpTool() {
       <section className="mt-6 max-w-2xl text-sm">
         <h2 className="mt-0 mb-2 text-base font-semibold">From a terminal</h2>
         <div className="grid gap-2">
-          {FAMILIES.map((family) => {
-            const command = `curl ${IP_ENDPOINTS[family]}`
-            return (
-              <div key={family} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2">
-                <code className="font-mono text-[13px] break-all">{command}</code>
-                <CopyButton text={command} />
-              </div>
-            )
-          })}
+          {FAMILIES.map((family) => (
+            <Command key={family}>{`curl ${IP_ENDPOINTS[family]}`}</Command>
+          ))}
         </div>
       </section>
     </>

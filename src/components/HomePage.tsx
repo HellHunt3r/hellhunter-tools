@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { GROUPS, searchTools, type Group } from '../lib/tools'
 import { useSlashKey } from './hooks'
+import { GROUP_HEADING } from './styles'
 import { NoMatch, ToolCard, ToolSearchField } from './ToolList'
 
 export function HomePage() {
@@ -63,13 +64,12 @@ export function HomePage() {
         if (tools.length === 0) return null
         const open = filtering || !folded.has(group)
         const listId = `group-${group.toLowerCase().replaceAll(' ', '-')}`
-        const heading = 'mt-0 mb-3 text-sm font-semibold tracking-wide text-text-muted uppercase'
         return (
           <section key={group} className="mt-8">
             {filtering ? (
-              <h2 className={heading}>{group}</h2>
+              <h2 className={GROUP_HEADING}>{group}</h2>
             ) : (
-              <h2 className={heading}>
+              <h2 className={GROUP_HEADING}>
                 <button
                   type="button"
                   aria-expanded={open}

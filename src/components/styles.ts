@@ -11,3 +11,6 @@ export function fieldClass({ mono = false, error = false }: { mono?: boolean; er
     mono ? 'font-mono' : ''
   } ${error ? 'border-danger' : 'border-border'}`
 }
+
+/** The heading over a group of tools: the only upper-case text of the site. */
+export const GROUP_HEADING = 'mt-0 mb-3 text-sm font-semibold tracking-wide text-text-muted uppercase'

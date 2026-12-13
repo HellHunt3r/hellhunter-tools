@@ -163,6 +163,13 @@ These follow from the site's promises and its Content Security Policy
   (`useFocusOnFinePointer`); on a touch screen that would open the keyboard
   over the page.
 - **A search without a match** says so and offers "Clear search".
+- **An address without a page leads somewhere.** The not-found page names
+  the address and offers the page that was most likely meant
+  (`src/lib/suggest.ts`: a keyword, the start of an address, or a typing
+  mistake or two), or else every tool by group.
+- **A long text page has a contents list under its summary** (the privacy
+  page): plain links to its parts. The ids of the parts are addresses and
+  are not renamed.
 
 ## Components
 
@@ -181,6 +188,10 @@ In `src/components/`:
 - `StatusLine`: the kept line under a box or result.
 - `Actions`: a row of buttons under a result.
 - `CopyButton`: goes with the output it copies.
+- `Command`: a command to copy into a terminal. On a tool page one line
+  is a row with its Copy button at the end. Inside a card of a text page
+  (`inset`), and for several lines, the box holds the command alone and
+  the button stands under it.
 - `Explanation`: the text after a tool.
 - `ToolCard`, `ToolSearchField`, `NoMatch` (`ToolList.tsx`): a tool as a
   card, the search field and the empty search, shared by the start page and

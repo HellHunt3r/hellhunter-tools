@@ -6,6 +6,7 @@ What changed on tools.hellhunter.dev, by release. Each release is one commit of 
 
 - Subnet: one calculator at a time, and a Copy button for every row
 - Subnet: the result table and the size controls are there before you type- #97⁠
+- Privacy page: a contents list and a Copy button for every command; a mistyped address suggests the closest tool
 
 ## 2026-12-11
 

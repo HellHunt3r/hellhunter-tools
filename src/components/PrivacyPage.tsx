@@ -1,24 +1,73 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { BUILD_COMMIT, REPO_URL } from '../lib/build'
 import { POLICY, WORKER_POLICY } from '../lib/policy'
 import { PRIVACY_TITLE } from '../lib/routes'
 import { serverTools } from '../lib/tools'
 import { BackLink } from './BackLink'
+import { Command } from './Command'
+import { TAP_LINK } from './styles'
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/** The parts of the page, in order. The contents list under the title and
+ * the headings are both made from this, so a link always has its heading.
+ * An id is part of an address somebody may have kept: do not rename one. */
+const CHECKS = {
+  sent: 'Nothing you enter is sent',
+  policy: 'The browser would refuse it anyway',
+  storage: 'No cookies, and nothing of yours stored in your browser',
+  'third-parties': 'No third parties',
+  'server-tools': 'Tools that ask a server are marked, and ask nothing else',
+  source: 'The site runs the published source',
+} as const
+const SECTIONS = {
+  promises: 'What the site promises',
+  checks: 'What you can check yourself',
+  server: 'What you cannot check: the server',
+} as const
+
+function Contents() {
+  const link = `text-accent ${TAP_LINK}`
+  return (
+    <nav aria-label="On this page" className="mt-6 max-w-2xl text-sm">
+      <ul className="m-0 list-none p-0 sm:space-y-1">
+        {Object.entries(SECTIONS).map(([id, title]) => (
+          <li key={id}>
+            <a href={`#${id}`} className={link}>
+              {title}
+            </a>
+            {id === 'checks' && (
+              <ul className="m-0 list-none p-0 pl-5 sm:mt-1 sm:space-y-1">
+                {Object.entries(CHECKS).map(([check, claim]) => (
+                  <li key={check}>
+                    <a href={`#${check}`} className={link}>
+                      {claim}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+function Section({ id, children }: { id: keyof typeof SECTIONS; children: ReactNode }) {
   return (
     <section className="mt-10 max-w-2xl">
-      <h2 className="mt-0 mb-3 text-xl font-semibold">{title}</h2>
+      <h2 id={id} className="mt-0 mb-3 text-xl font-semibold">
+        {SECTIONS[id]}
+      </h2>
       {children}
     </section>
   )
 }
 
 /** One promise with the steps that test it. */
-function Check({ claim, children }: { claim: string; children: ReactNode }) {
+function Check({ id, children }: { id: keyof typeof CHECKS; children: ReactNode }) {
   return (
-    <div className="mt-4 rounded-lg border border-border bg-surface p-4">
-      <h3 className="mt-0 mb-2 text-base font-semibold">{claim}</h3>
+    <div id={id} className="mt-4 rounded-lg border border-border bg-surface p-4">
+      <h3 className="mt-0 mb-2 text-base font-semibold">{CHECKS[id]}</h3>
       <div className="flex flex-col gap-2 text-sm text-text-muted">{children}</div>
     </div>
   )
@@ -26,14 +75,6 @@ function Check({ claim, children }: { claim: string; children: ReactNode }) {
 
 function Steps({ children }: { children: ReactNode }) {
   return <ol className="m-0 list-decimal space-y-1 pl-5">{children}</ol>
-}
-
-function Command({ children }: { children: string }) {
-  return (
-    <pre className="m-0 overflow-x-auto rounded-md border border-border bg-bg p-3 font-mono text-[13px] text-text">
-      {children}
-    </pre>
-  )
 }
 
 /** What the site promises, how a visitor can test each promise, and what
@@ -46,6 +87,13 @@ export function PrivacyPage() {
   const origin = window.location.origin
   const asking = serverTools()
 
+  // A link to a part of this page (/privacy#source): the browser looks for
+  // the part before the page is drawn and finds nothing, so go there now.
+  useEffect(() => {
+    const id = window.location.hash.slice(1)
+    if (id) document.getElementById(id)?.scrollIntoView()
+  }, [])
+
   return (
     <>
       <BackLink />
@@ -55,7 +103,9 @@ export function PrivacyPage() {
         and how to check each point yourself. Where you cannot check, it says so.
       </p>
 
-      <Section title="What the site promises">
+      <Contents />
+
+      <Section id="promises">
         <ul className="m-0 list-disc space-y-1 pl-5">
           <li>
             What you type, paste or drop into a tool is not sent anywhere. The only tools that send anything are the
@@ -71,13 +121,13 @@ export function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title="What you can check yourself">
+      <Section id="checks">
         <p className="mt-0 mb-0 text-sm text-text-muted">
           Most checks use the developer tools of your browser: press F12, or Ctrl+Shift+I, or Option+Command+I on a Mac.
           The commands are for a terminal.
         </p>
 
-        <Check claim="Nothing you enter is sent">
+        <Check id="sent">
           <Steps>
             <li>Open the developer tools and choose the Network tab.</li>
             <li>
@@ -97,7 +147,7 @@ export function PrivacyPage() {
           </p>
         </Check>
 
-        <Check claim="The browser would refuse it anyway">
+        <Check id="policy">
           <p className="m-0">
             Every answer of this site carries a Content Security Policy, a list of what the browser lets the pages do.
             It binds the site’s own code: a tool could not send your input out even if it tried.
@@ -108,7 +158,7 @@ export function PrivacyPage() {
               <code>Content-Security-Policy</code>. Or ask for it from a terminal:
             </li>
           </Steps>
-          <Command>{`curl -sI ${origin}/ | grep -i content-security-policy`}</Command>
+          <Command inset>{`curl -sI ${origin}/ | grep -i content-security-policy`}</Command>
           <Steps>
             <li value={2}>Compare it with this list.</li>
           </Steps>
@@ -128,14 +178,14 @@ export function PrivacyPage() {
               The browser refuses the request and names the policy as the reason.
             </li>
           </Steps>
-          <Command>{`fetch('/')`}</Command>
+          <Command inset>{`fetch('/')`}</Command>
           <p className="m-0">
             One file has a policy of its own: <code>/sw.js</code>, the background code that keeps the site’s files for
             use without a connection. A browser binds such code by the policy sent with its own file, and to fetch
             the site’s files it must be allowed to ask this site. It is allowed nothing else. It answers requests for
             the site’s files and never sees what you enter into a tool.
           </p>
-          <Command>{`curl -sI ${origin}/sw.js | grep -i content-security-policy`}</Command>
+          <Command inset>{`curl -sI ${origin}/sw.js | grep -i content-security-policy`}</Command>
           <dl className="m-0 rounded-md border border-border bg-bg px-3">
             {WORKER_POLICY.map((directive) => (
               <div key={directive.name} className="border-b border-border py-2 last:border-b-0">
@@ -152,7 +202,7 @@ export function PrivacyPage() {
           </p>
         </Check>
 
-        <Check claim="No cookies, and nothing of yours stored in your browser">
+        <Check id="storage">
           <Steps>
             <li>
               In the developer tools, open the Application tab (Chrome, Edge) or the Storage tab (Firefox, Safari).
@@ -175,7 +225,7 @@ export function PrivacyPage() {
           </p>
         </Check>
 
-        <Check claim="No third parties">
+        <Check id="third-parties">
           <Steps>
             <li>In the Network tab, reload a page and look at the domain of each line.</li>
             <li>
@@ -190,7 +240,7 @@ export function PrivacyPage() {
           </p>
         </Check>
 
-        <Check claim="Tools that ask a server are marked, and ask nothing else">
+        <Check id="server-tools">
           <p className="m-0">
             A few things cannot be worked out in a browser alone. A tool that has to ask this site’s server carries the
             mark “Asks a server” on the start page, before you open it, and again on its own page.{' '}
@@ -226,7 +276,7 @@ export function PrivacyPage() {
           </Steps>
         </Check>
 
-        <Check claim="The site runs the published source">
+        <Check id="source">
           <p className="m-0">
             The foot of every page names the commit the site was built from
             {BUILD_COMMIT && (
@@ -245,7 +295,7 @@ export function PrivacyPage() {
               and build that commit. This needs Git and Node.js.
             </li>
           </Steps>
-          <Command>
+          <Command inset>
             {[
               `git clone ${REPO_URL}`,
               'cd hellhunter-tools',
@@ -261,7 +311,7 @@ export function PrivacyPage() {
               source and in the Network tab.
             </li>
           </Steps>
-          <Command>
+          <Command inset>
             {[
               `curl -s ${origin}/ | sha256sum`,
               `curl -s ${origin}/sw.js | sha256sum`,
@@ -271,7 +321,7 @@ export function PrivacyPage() {
         </Check>
       </Section>
 
-      <Section title="What you cannot check: the server">
+      <Section id="server">
         <div className="flex flex-col gap-3 text-sm text-text-muted">
           <p className="m-0">
             Like any web server, the one in front of this site keeps an access log. For each request it holds what every
