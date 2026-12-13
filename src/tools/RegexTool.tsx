@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { Checkbox } from '../components/Checkbox'
 import { Explanation } from '../components/Explanation'
+import { useFocusOnFinePointer } from '../components/hooks'
 import { fieldClass } from '../components/styles'
 import { StatusLine } from '../components/StatusLine'
 import { TextBox } from '../components/TextBox'
@@ -41,6 +42,7 @@ const LISTED = 100
 const MARKS = ['bg-accent/30', 'bg-notice/30']
 
 export function RegexTool() {
+  const mainField = useFocusOnFinePointer<HTMLInputElement>()
   const [pattern, setPattern] = useState('')
   const [flags, setFlags] = useState<Flag[]>(['g'])
   const [text, setText] = useState('')
@@ -151,7 +153,7 @@ export function RegexTool() {
         autoCorrect="off"
         autoCapitalize="off"
         autoComplete="off"
-        autoFocus
+        ref={mainField}
         aria-invalid={error ? true : undefined}
         className={`block w-full ${fieldClass({ mono: true, error: Boolean(error) })}`}
       />
@@ -159,7 +161,8 @@ export function RegexTool() {
 
       <fieldset className="m-0 mt-2 border-0 p-0">
         <legend className="mb-2 p-0 text-sm text-text-muted">Flags</legend>
-        <div className="flex flex-wrap gap-x-6 gap-y-2.5">
+        {/* Three by two on a wide screen, so that no flag stands alone in a row. */}
+        <div className="grid w-fit max-w-full gap-x-8 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {FLAGS.map((flag) => (
             <Checkbox
               key={flag}

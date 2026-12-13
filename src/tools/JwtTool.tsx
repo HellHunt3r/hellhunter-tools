@@ -80,7 +80,7 @@ export function JwtTool() {
 
           {jwt.times.length > 0 && (
             <section className="mt-6">
-              <h2 className="mt-0 mb-3 text-sm font-semibold tracking-wide text-text-muted uppercase">Times</h2>
+              <h2 className="mt-0 mb-1.5 text-sm font-normal text-text-muted">Times</h2>
               <dl className="m-0 grid gap-3">
                 {jwt.times.map((t) => (
                   <div key={t.claim} className="rounded-lg border border-border bg-surface p-3">

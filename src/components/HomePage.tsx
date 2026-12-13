@@ -1,42 +1,35 @@
-import { useState } from 'react'
-import { filterTools, GROUPS, parseTag, TAGS, type Group, type Tag, type Tool } from '../lib/tools'
-import { Button } from './Button'
-import { Choice } from './Choice'
-import { fieldClass } from './styles'
-
-const TAG_NAMES: Record<Tag, string> = {
-  security: 'Security',
-  developer: 'Developer',
-  web: 'Web',
-  linux: 'Linux',
-  everyday: 'Everyday',
-}
-
-/** Puts the chosen tag into the address (`/?tag=security`) without a page
- * load, so the filtered list can be reloaded, bookmarked and shared. The
- * site stores nothing in the browser, the address is the only memory. */
-function writeTag(tag: Tag | null) {
-  const url = new URL(window.location.href)
-  if (tag) url.searchParams.set('tag', tag)
-  else url.searchParams.delete('tag')
-  window.history.replaceState(null, '', url)
-}
+import { useEffect, useRef, useState } from 'react'
+import { GROUPS, searchTools, type Group } from '../lib/tools'
+import { useSlashKey } from './hooks'
+import { NoMatch, ToolCard, ToolSearchField } from './ToolList'
 
 export function HomePage() {
   const [query, setQuery] = useState('')
-  const [tag, setTag] = useState<Tag | null>(() => parseTag(window.location.search))
-  // Folded groups last for the visit only. While a search or a tag is
-  // active they are ignored, so a match is never inside a folded group.
+  // Folded groups last for the visit only. While a search is active they
+  // are ignored, so a match is never inside a folded group.
   const [folded, setFolded] = useState<ReadonlySet<Group>>(new Set())
 
-  const { shown, counts, hiddenByTag } = filterTools(query, tag)
-  const typed = query.trim()
-  const filtering = typed !== '' || tag !== null
+  const field = useRef<HTMLInputElement>(null)
 
-  function chooseTag(next: Tag | null) {
-    setTag(next)
-    writeTag(next)
-  }
+  const shown = searchTools(query)
+  const typed = query.trim()
+  const filtering = typed !== ''
+
+  // "/" leads to the search from anywhere on the page. Nothing takes the
+  // cursor when the page opens: on a phone that would open the keyboard.
+  useSlashKey(() => {
+    field.current?.focus()
+    field.current?.select()
+  })
+
+  // The start page once had a filter kept in the address (/?tag=security).
+  // Such a link shows every tool now, and the address is tidied.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has('tag')) return
+    url.searchParams.delete('tag')
+    window.history.replaceState(null, '', url)
+  }, [])
 
   function toggle(group: Group) {
     const next = new Set(folded)
@@ -44,74 +37,24 @@ export function HomePage() {
     setFolded(next)
   }
 
-  // The space is for screen readers and copied text; the gap is the margin.
-  const count = (n: number) => (
-    <>
-      {' '}
-      <span className="ml-0.5 font-normal opacity-70">{n}</span>
-    </>
-  )
-
   return (
     <>
       <h1 className="mt-6 mb-2 text-3xl font-semibold">Small tools that stay in your browser</h1>
       <p className="mt-0 mb-6 max-w-2xl text-text-muted">
-        One job each, no adverts, no tracking. What you type stays on this page, and the source is open so you can check.
-      </p>
-      <p className="-mt-3 mb-6 max-w-2xl text-sm text-text-muted">
-        The tools work without the network. A tool that cannot is marked{' '}
-        <span className="rounded-full border border-notice px-2 py-0.5 text-xs font-semibold text-notice">
-          Asks a server
-        </span>{' '}
-        before you open it, and says what it asks. Once you have been here, the site also opens without a connection.
+        One job each. What you type stays on this page, and the source is open so you can check.
       </p>
 
-      <label className="block">
-        <span className="sr-only">Search the tools</span>
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search the tools"
-          autoFocus
-          className={`w-full ${fieldClass()}`}
-        />
-      </label>
-
-      <div className="mt-4">
-        <Choice
-          legend="Show"
-          name="tag"
-          value={tag ?? 'all'}
-          onChange={(value) => chooseTag(value === 'all' ? null : value)}
-          options={[
-            { value: 'all', label: <>All{count(counts.all)}</> },
-            ...TAGS.map((each) => ({
-              value: each,
-              label: (
-                <>
-                  {TAG_NAMES[each]}
-                  {count(counts[each])}
-                </>
-              ),
-            })),
-          ]}
-        />
-      </div>
+      <ToolSearchField value={query} onChange={setQuery} inputRef={field} hint />
 
       <div role="status">
-        {shown.length === 0 && hiddenByTag === 0 && <p className="mt-8 mb-0 text-text-muted">No tool matches “{typed}”.</p>}
-        {tag && typed !== '' && hiddenByTag > 0 && (
-          <p className="mt-4 mb-0 flex flex-wrap items-center gap-3 text-sm text-text-muted">
-            <span>
-              {shown.length === 0
-                ? `No ${TAG_NAMES[tag]} tool matches “${typed}”, but ${hiddenByTag} other ${hiddenByTag === 1 ? 'tool does' : 'tools do'}.`
-                : `${hiddenByTag} more ${hiddenByTag === 1 ? 'tool matches' : 'tools match'} “${typed}” outside ${TAG_NAMES[tag]}.`}
-            </span>
-            <Button className="px-3 py-1" onClick={() => chooseTag(null)}>
-              Show all
-            </Button>
-          </p>
+        {shown.length === 0 && (
+          <NoMatch
+            typed={typed}
+            onClear={() => {
+              setQuery('')
+              field.current?.focus()
+            }}
+          />
         )}
       </div>
 
@@ -162,36 +105,5 @@ export function HomePage() {
         )
       })}
     </>
-  )
-}
-
-function ToolCard({ tool }: { tool: Tool }) {
-  const body = (
-    <>
-      <span className="flex items-center justify-between gap-3">
-        <span className="font-semibold text-text">{tool.name}</span>
-        {!tool.ready && (
-          <span className="rounded-full border border-border px-2 py-0.5 text-xs text-text-muted">Planned</span>
-        )}
-        {tool.ready && tool.asksServer && (
-          <span className="shrink-0 rounded-full border border-notice px-2 py-0.5 text-xs font-semibold text-notice">
-            Asks a server
-          </span>
-        )}
-      </span>
-      <span className="mt-1 block text-sm text-text-muted">{tool.summary}</span>
-      {tool.asksServer && <span className="mt-2 block text-sm text-notice">{tool.asksServer.why}</span>}
-    </>
-  )
-  const box = 'block h-full rounded-lg border p-4'
-  return tool.ready ? (
-    <a
-      href={`/${tool.slug}`}
-      className={`${box} bg-surface no-underline hover:bg-surface-2 ${tool.asksServer ? 'border-notice' : 'border-border hover:border-accent'}`}
-    >
-      {body}
-    </a>
-  ) : (
-    <div className={`${box} border-dashed border-border`}>{body}</div>
   )
 }

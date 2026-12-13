@@ -131,6 +131,9 @@ function layout(blocks: Block[], opened: Set<number>, view: View, most: number):
 const NUMBER = 'w-px px-2 py-0.5 text-right align-top text-xs leading-5 whitespace-nowrap text-text-muted select-none'
 // A wrapped line continues under its text, not under its sign.
 const TEXT = 'py-0.5 pr-2 pl-4 -indent-4 align-top whitespace-pre-wrap break-all'
+// Side by side a line is not broken: a config line cut mid-word is hard to
+// read. The comparison scrolls sideways inside its own box instead.
+const TEXT_SIDE = 'w-1/2 py-0.5 pr-4 align-top whitespace-pre'
 const LOOK = { same: '', removed: 'bg-danger/15', added: 'bg-ok/15' }
 const MARK = { removed: 'bg-danger/40', added: 'bg-ok/40' }
 
@@ -210,7 +213,7 @@ function SideRows({ block, a, b }: { block: Block; a: Lines; b: Lines }) {
     ) : (
       <>
         <td className={`${NUMBER} ${LOOK[kind]}`}>{index + 1}</td>
-        <td className={`${TEXT} ${LOOK[kind]}`}>
+        <td className={`${TEXT_SIDE} ${LOOK[kind]}`}>
           <Sign kind={kind} />
           <LineText text={text} parts={parts} kind={kind} />
         </td>
@@ -243,10 +246,14 @@ export function DiffTool() {
   const [view, setView] = useState<View>(() => (window.matchMedia('(min-width: 768px)').matches ? 'side' : 'inline'))
   const [ignoreCase, setIgnoreCase] = useState(false)
   const [ignoreSpace, setIgnoreSpace] = useState(false)
+  /** Compare the texts as indented JSON; the boxes keep what was pasted. */
+  const [asJson, setAsJson] = useState(false)
+  /** Why a side could not be formatted in the last run. */
+  const [notJson, setNotJson] = useState<Partial<Record<Side, string>>>({})
   const [result, setResult] = useState<Result | null>(null)
   const [working, setWorking] = useState(false)
   const [failed, setFailed] = useState(false)
-  /** A message under a box: a file that could not be read, or text that is not JSON. */
+  /** A message under a box: a file that could not be read. */
   const [errors, setErrors] = useState<Partial<Record<Side, string>>>({})
   /** The folds the visitor opened, for the result they were opened in. */
   const [opened, setOpened] = useState<{ of: Result | null; blocks: Set<number> }>({ of: null, blocks: new Set() })
@@ -255,7 +262,8 @@ export function DiffTool() {
   const worker = useRef<Worker | null>(null)
   const busy = useRef(false)
   const lastId = useRef(0)
-  /** The texts of the run that is going or was last finished. */
+  /** The texts of the run that is going or was last finished: as typed, or
+   * as formatted JSON. */
   const sent = useRef({ left: '', right: '' })
 
   function stopWorker() {
@@ -297,13 +305,30 @@ export function DiffTool() {
         }
         worker.current = next
       }
+      // With the JSON option both texts are written with one value per
+      // line first, so that documents on a single line can be compared. It
+      // changes nothing unless both are JSON.
+      const texts = { left, right }
+      const problems: Partial<Record<Side, string>> = {}
+      if (asJson) {
+        const formatted = { left: formatJson(left, '  '), right: formatJson(right, '  ') }
+        for (const side of ['left', 'right'] as const) {
+          const one = formatted[side]
+          if (!one.ok) problems[side] = `Not JSON (line ${one.line}, column ${one.column}), so the texts are compared as written.`
+        }
+        if (formatted.left.ok && formatted.right.ok) {
+          texts.left = `${formatted.left.output}\n`
+          texts.right = `${formatted.right.output}\n`
+        }
+      }
+      setNotJson(problems)
       busy.current = true
       setWorking(true)
-      sent.current = { left, right }
-      worker.current.postMessage({ id, left, right, options: { ignoreCase, ignoreSpace } } satisfies DiffRequest)
+      sent.current = texts
+      worker.current.postMessage({ id, ...texts, options: { ignoreCase, ignoreSpace } } satisfies DiffRequest)
     }, PAUSE_MS)
     return () => clearTimeout(timer)
-  }, [left, right, both, ignoreCase, ignoreSpace])
+  }, [left, right, both, ignoreCase, ignoreSpace, asJson])
 
   function change(side: Side, text: string) {
     setTexts((now) => ({ ...now, [side]: text }))
@@ -317,21 +342,6 @@ export function DiffTool() {
     } catch {
       setErrors((now) => ({ ...now, [side]: 'The file could not be read. It may have been moved or changed; choose it again.' }))
     }
-  }
-
-  /** Writes both texts as indented JSON, so that two documents written on
-   * one line can be compared line by line. Changes nothing unless both are JSON. */
-  function formatBoth() {
-    const next = { ...texts }
-    const problems: Partial<Record<Side, string>> = {}
-    for (const side of ['left', 'right'] as const) {
-      if (texts[side].trim() === '') continue
-      const formatted = formatJson(texts[side], '  ')
-      if (formatted.ok) next[side] = `${formatted.output}\n`
-      else problems[side] = `Not JSON, so neither text was changed. Line ${formatted.line}, column ${formatted.column}: ${formatted.message}`
-    }
-    setErrors(problems)
-    if (!problems.left && !problems.right) setTexts(next)
   }
 
   const shown = both ? result : null
@@ -364,7 +374,7 @@ export function DiffTool() {
         label={`${label}${large ? ` (${size(text)}; the box shows the beginning and cannot be edited)` : ''}`}
         value={beginning(text)}
         onChange={large ? undefined : (value) => change(side, value)}
-        error={errors[side]}
+        error={errors[side] ?? (asJson && both ? notJson[side] : undefined)}
         rows={10}
         wrap={false}
         placeholder={placeholder}
@@ -389,7 +399,16 @@ export function DiffTool() {
 
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+        <Choice legend="Show the lines" name="view" options={VIEWS} value={view} onChange={setView} />
+        <div className="flex flex-wrap gap-x-6 gap-y-2.5 pb-2 max-sm:pb-0">
+          <Checkbox label="Ignore upper and lower case" checked={ignoreCase} onChange={setIgnoreCase} />
+          <Checkbox label="Ignore changes in white space" checked={ignoreSpace} onChange={setIgnoreSpace} />
+          <Checkbox label="Format both as JSON first" checked={asJson} onChange={setAsJson} />
+        </div>
+      </div>
+
+      <div className="mt-5 grid gap-4 md:grid-cols-2">
         {box('left', 'Original', 'Paste the first text')}
         {box('right', 'Changed', 'Paste the second text')}
       </div>
@@ -412,9 +431,6 @@ export function DiffTool() {
         >
           Swap
         </Button>
-        <Button onClick={formatBoth} disabled={left.trim() === '' && right.trim() === ''}>
-          Format both as JSON
-        </Button>
         <Button
           onClick={() => {
             setTexts({ left: '', right: '' })
@@ -425,14 +441,6 @@ export function DiffTool() {
           Clear
         </Button>
       </Actions>
-
-      <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-4">
-        <Choice legend="Show the lines" name="view" options={VIEWS} value={view} onChange={setView} />
-        <div className="flex flex-wrap gap-x-6 gap-y-2.5 pb-2">
-          <Checkbox label="Ignore upper and lower case" checked={ignoreCase} onChange={setIgnoreCase} />
-          <Checkbox label="Ignore changes in white space" checked={ignoreSpace} onChange={setIgnoreSpace} />
-        </div>
-      </div>
 
       <p role="status" className="mt-5 mb-0 min-h-6">
         {status || <span className="text-sm text-text-muted">The differences appear here.</span>}
@@ -449,21 +457,20 @@ export function DiffTool() {
 
       {shown && differs && (
         <>
-          <div className="mt-3 overflow-hidden rounded-lg border border-border bg-surface">
-            <table className={`w-full border-collapse font-mono text-[13px] sm:text-sm ${view === 'side' ? 'table-fixed' : ''}`}>
+          {/* Side by side the box scrolls sideways, and can be reached and
+              scrolled with the keyboard; the page itself never does. The
+              box is "relative" so that the words for screen readers, which
+              are placed absolutely, scroll with it and do not widen the page. */}
+          <div
+            {...(view === 'side' ? { tabIndex: 0, role: 'region', 'aria-label': 'The comparison, side by side' } : {})}
+            className={`relative mt-3 rounded-lg border border-border bg-surface ${view === 'side' ? 'overflow-x-auto' : 'overflow-hidden'}`}
+          >
+            <table className={`border-collapse font-mono text-[13px] sm:text-sm ${view === 'side' ? 'w-max min-w-full' : 'w-full'}`}>
               <caption className="sr-only">
                 {view === 'side'
                   ? 'The two texts line by line: line number and line of the original, then of the changed text.'
                   : 'The two texts line by line: line number in the original, line number in the changed text, and the line.'}
               </caption>
-              {view === 'side' && (
-                <colgroup>
-                  <col className="w-11" />
-                  <col />
-                  <col className="w-11" />
-                  <col />
-                </colgroup>
-              )}
               <tbody>
                 {pieces.map((piece, i) =>
                   'fold' in piece ? (
@@ -506,10 +513,10 @@ export function DiffTool() {
         </p>
         <p className="m-0">
           Windows and Unix line endings count as the same, and so does a missing line break at the very end; the page
-          says when the texts differ in these. “Format both as JSON” writes two JSON documents with one value per line,
-          so that documents written on a single line can be compared; it changes white space only. The unified diff is
-          the format of <code>diff -u</code> and can be applied with <code>patch</code>, unless one of the ignore
-          options is on.
+          says when the texts differ in these. “Format both as JSON first” compares two JSON documents with one value
+          per line, so that documents written on a single line can be compared; only white space differs from what you
+          pasted, and the boxes keep it. The unified diff is the format of <code>diff -u</code> and can be applied with{' '}
+          <code>patch</code>, unless one of the three options is on.
         </p>
       </Explanation>
     </>

@@ -171,8 +171,7 @@ export function PrivacyPage() {
             That entry is what lets the site open without a connection. It is written by the background code in{' '}
             <code>/sw.js</code>, which is listed under “Service workers” in the same tab; you can remove both there, or
             with your browser’s “Clear site data”, and the site works as before. A new version of the site replaces
-            the entry. A setting such as the tag filter on the start page is kept in the address of the page, nowhere
-            else.
+            the entry.
           </p>
         </Check>
 

@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react'
 import { BUILD_COMMIT, REPO_URL } from '../lib/build'
 import { TAP_LINK } from './styles'
+import { ToolSearch } from './ToolSearch'
 import { ABOUT_PATH, CHANGELOG_PATH, PRIVACY_PATH, PRIVACY_TITLE } from '../lib/routes'
 
 /** The frame every page shares: the site name and the links to the privacy
  * page (drawn as a pill, so it stands out), the about page and the source on
- * top; the promises and the commit the site was built from at the bottom. */
-export function Layout({ children }: { children: ReactNode }) {
+ * top; the promises and the commit the site was built from at the bottom.
+ * Every page but the start page, which has the search on it, also carries
+ * the tool search that "/" opens. */
+export function Layout({ children, home = false }: { children: ReactNode; home?: boolean }) {
   return (
     <div className="mx-auto flex min-h-screen max-w-4xl flex-col px-4 sm:px-6">
       <header className="flex items-center justify-between py-5">
@@ -57,6 +60,8 @@ export function Layout({ children }: { children: ReactNode }) {
           </a>
         </p>
       </footer>
+
+      {!home && <ToolSearch />}
     </div>
   )
 }

@@ -1,18 +1,39 @@
-import { useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { Actions } from '../components/Actions'
 import { Button } from '../components/Button'
+import { Choice } from '../components/Choice'
 import { CopyButton } from '../components/CopyButton'
 import { Explanation } from '../components/Explanation'
+import { useFocusOnFinePointer } from '../components/hooks'
 import { fieldClass } from '../components/styles'
 import { NumberField } from '../components/NumberField'
 import { StatusLine } from '../components/StatusLine'
 import { BITS } from '../lib/ip'
 import { contains, formatCount, NETMASKS, prefixForHosts, spanning, subnet, type Containment, type Subnet } from '../lib/subnet'
 
+/** The three calculators of the page. One is shown at a time. */
+type Mode = 'details' | 'contains' | 'spanning'
+
+const MODES: { value: Mode; label: string }[] = [
+  { value: 'details', label: 'Network details' },
+  { value: 'contains', label: 'Is an address in a network?' },
+  { value: 'spanning', label: 'Smallest network for two addresses' },
+]
+
+/** The one sentence shown after each calculator. */
+const LEADS: Record<Mode, string> = {
+  details: 'The prefix says how many leading bits of the address name the network; the rest number the addresses in it.',
+  contains: 'Enter an address and a network to see whether the network contains it, for a firewall rule or an allow list.',
+  spanning:
+    'Enter two addresses to find the smallest network that contains both, for a route or a firewall rule that has to cover them.',
+}
+
 const EXAMPLES = ['192.168.1.10/24', '10.20.30.40/255.255.240.0', '2001:db8:abcd:12::1/64']
 
+type Row = [label: string, value: string | undefined]
+
 /** The rows of the result, in reading order; rows without a value are left out. */
-function rows(net: Subnet): [string, string | undefined][] {
+function detailRows(net: Subnet): Row[] {
   const v4 = net.family === 4
   return [
     ['Network', net.cidr],
@@ -31,20 +52,165 @@ function rows(net: Subnet): [string, string | undefined][] {
   ]
 }
 
+function spanningRows(net: Subnet): Row[] {
+  return [
+    ['Network', net.cidr],
+    ['Netmask', net.netmask],
+    ['Network address', net.network],
+    [net.family === 4 ? 'Broadcast address' : 'Last address', net.last],
+    ['Addresses in total', formatCount(net.total)],
+  ]
+}
+
+const present = (rows: Row[]) => rows.filter((row): row is [string, string] => row[1] !== undefined)
+
+/** The rows shown while there is no result: the labels of an IPv4 result,
+ * so the page says what it will work out before anything is typed. */
+const empty = (labels: string[]) => labels.map((label): Shown => [label, null])
+
+const NO_DETAILS = empty([
+  'Network',
+  'Address',
+  'Netmask',
+  'Wildcard mask',
+  'Network address',
+  'Broadcast address',
+  'First usable address',
+  'Last usable address',
+  'Usable addresses',
+  'Addresses in total',
+  'Kind of range',
+])
+
+const NO_SPANNING = empty(['Network', 'Netmask', 'Network address', 'Broadcast address', 'Addresses in total'])
+
+/** A row as it is shown; null while there is no value for it yet. */
+type Shown = [label: string, value: string | null]
+
+/** A result as rows, each with its own Copy button. The button's cell keeps
+ * room for "Copied", so the value beside it does not wrap anew when the
+ * word appears. A row without a value shows a dash and no button, at the
+ * height it has with one: nothing there looks like a result or can be
+ * copied by mistake, and nothing moves when the values arrive. */
+function Rows({ rows, className }: { rows: Shown[]; className: string }) {
+  return (
+    <dl className={`mb-0 overflow-hidden rounded-lg border border-border ${className}`}>
+      {rows.map(([label, value]) => (
+        <div
+          key={label}
+          className="grid grid-cols-[1fr_auto] items-center gap-x-4 border-b border-border bg-surface px-3 py-2 last:border-b-0 sm:grid-cols-[14rem_1fr_auto]"
+        >
+          <dt className="text-sm text-text-muted">{label}</dt>
+          {value === null ? (
+            <dd className="col-start-1 m-0 text-sm text-text-muted sm:col-start-2">–</dd>
+          ) : (
+            <dd className="col-start-1 m-0 font-mono text-[13px] break-all sm:col-start-2 sm:text-sm">{value}</dd>
+          )}
+          <dd className="col-start-2 row-span-2 row-start-1 m-0 min-h-9.5 min-w-34 max-sm:min-h-11 sm:col-start-3 sm:row-span-1">
+            {value !== null && <CopyButton text={value} />}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 export function SubnetTool() {
+  const mainField = useFocusOnFinePointer<HTMLInputElement>()
+  const choice = useRef<HTMLDivElement>(null)
+  const [mode, setMode] = useState<Mode>('details')
+
+  // What is typed into each calculator is kept here, so that switching to
+  // another one and back loses nothing.
   const [input, setInput] = useState('')
+  const [wanted, setWanted] = useState('')
+  const [address, setAddress] = useState('')
+  const [network, setNetwork] = useState('')
+  const [first, setFirst] = useState('')
+  const [second, setSecond] = useState('')
+
   const result = input.trim() === '' ? null : subnet(input)
   const net = result?.ok ? result.value : null
-  const shown = net ? rows(net).filter((row): row is [string, string] => row[1] !== undefined) : []
-  const asText = shown.map(([label, value]) => `${label}: ${value}`).join('\n')
 
-  // Prefix, netmask and device count are three ways to say the size of the
-  // network. Changing one rewrites the input, so all of them stay in step.
-  const [wanted, setWanted] = useState('')
-  const setPrefix = (prefix: number) => net && setInput(`${net.address}/${prefix}`)
-  const wantedCount = /^\d+$/.test(wanted.trim()) ? BigInt(wanted.trim()) : null
-  const wantedPrefix = net && wantedCount !== null ? prefixForHosts(net.family, wantedCount) : null
-  const bits = BITS[net?.family ?? 4]
+  /** Shows another calculator after a button of this one was pressed. The
+   * button goes away with its calculator, so the choice takes the focus:
+   * the keyboard goes on from right above what has just appeared. */
+  function open(next: Mode) {
+    setMode(next)
+    choice.current?.querySelectorAll<HTMLInputElement>('input[type=radio]')[MODES.findIndex((m) => m.value === next)]?.focus()
+  }
+
+  function showDetails(cidr: string) {
+    setInput(cidr)
+    open('details')
+  }
+
+  return (
+    <>
+      <div ref={choice} className="mb-5">
+        <Choice legend="Calculator" name="calculator" options={MODES} value={mode} onChange={setMode} />
+      </div>
+
+      {mode === 'details' && (
+        <Details
+          mainField={mainField}
+          input={input}
+          setInput={setInput}
+          wanted={wanted}
+          setWanted={setWanted}
+          result={result}
+          onCheck={(cidr) => {
+            setNetwork(cidr)
+            open('contains')
+          }}
+        />
+      )}
+      {mode === 'contains' && (
+        <Contains
+          address={address}
+          setAddress={setAddress}
+          network={network}
+          setNetwork={setNetwork}
+          current={net?.cidr}
+          onOpen={showDetails}
+        />
+      )}
+      {mode === 'spanning' && (
+        <Spanning first={first} setFirst={setFirst} second={second} setSecond={setSecond} onOpen={showDetails} />
+      )}
+
+      <Explanation lead={LEADS[mode]}>
+        {mode !== 'details' && <p>{LEADS.details}</p>}
+        <p>
+          In IPv4 the first address of a network names it and the last is for broadcast, so neither is usable for a
+          device; IPv6 has no such rule.
+        </p>
+      </Explanation>
+    </>
+  )
+}
+
+/** Everything about one network, from an address with a prefix or netmask. */
+function Details({
+  mainField,
+  input,
+  setInput,
+  wanted,
+  setWanted,
+  result,
+  onCheck,
+}: {
+  mainField: RefObject<HTMLInputElement | null>
+  input: string
+  setInput: (input: string) => void
+  wanted: string
+  setWanted: (wanted: string) => void
+  result: ReturnType<typeof subnet> | null
+  onCheck: (cidr: string) => void
+}) {
+  const net = result?.ok ? result.value : null
+  const shown = net ? present(detailRows(net)) : []
+  const asText = shown.map(([label, value]) => `${label}: ${value}`).join('\n')
 
   return (
     <>
@@ -56,12 +222,12 @@ export function SubnetTool() {
         type="text"
         value={input}
         onChange={(e) => setInput(e.target.value)}
-        placeholder="192.168.1.10/24 or 2001:db8::1/64"
+        placeholder="For example 192.168.1.10/24 or 2001:db8::1/64"
         spellCheck={false}
         autoCorrect="off"
         autoCapitalize="off"
         autoComplete="off"
-        autoFocus
+        ref={mainField}
         aria-invalid={result && !result.ok ? true : undefined}
         className={`block w-full ${fieldClass({ mono: true, error: Boolean(result && !result.ok) })}`}
       />
@@ -76,105 +242,107 @@ export function SubnetTool() {
         ))}
       </div>
 
-      <fieldset className="mt-4 mb-0 min-w-0 rounded-lg border border-border p-3">
-        <legend className="px-1 text-sm text-text-muted">Size of the network</legend>
-        <div className="flex flex-wrap items-end gap-4">
-          <NumberField
-            label={`Prefix (0 to ${bits})`}
-            min={0}
-            max={bits}
-            value={net ? net.prefix : null}
-            onChange={setPrefix}
-            decreaseLabel="Larger network"
-            increaseLabel="Smaller network"
-            mono
-          />
+      <Size net={net} setInput={setInput} wanted={wanted} setWanted={setWanted} />
+      <Rows rows={net ? shown : NO_DETAILS} className="mt-6" />
+      {net?.note && <p className="mt-3 mb-0 text-sm text-text-muted">{net.note}</p>}
+      <Actions className="mt-3">
+        <CopyButton text={asText} label="Copy all" />
+        <Button onClick={() => net && onCheck(net.cidr)} disabled={!net}>
+          Check an address in this network
+        </Button>
+      </Actions>
+    </>
+  )
+}
 
-          {net?.family !== 6 && (
-            <div>
-              <label htmlFor="netmask" className="mb-1.5 block text-sm text-text-muted">
-                Netmask
-              </label>
-              <select
-                id="netmask"
-                value={net?.prefix ?? ''}
-                disabled={!net}
-                onChange={(e) => setPrefix(Number(e.target.value))}
-                className={`block ${fieldClass({ mono: true })}`}
-              >
-                {!net && <option value="">255.255.255.0 (/24)</option>}
-                {NETMASKS.map((mask, prefix) => (
-                  <option key={mask} value={prefix}>
-                    {mask} (/{prefix})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+/** Prefix, netmask and device count are three ways to say the size of the
+ * network. Changing one rewrites the input, so all of them stay in step.
+ * Without a network to size, the box stands in its place, switched off,
+ * and says what to do first. */
+function Size({
+  net,
+  setInput,
+  wanted,
+  setWanted,
+}: {
+  net: Subnet | null
+  setInput: (input: string) => void
+  wanted: string
+  setWanted: (wanted: string) => void
+}) {
+  const setPrefix = (prefix: number) => net && setInput(`${net.address}/${prefix}`)
+  const wantedCount = /^\d+$/.test(wanted.trim()) ? BigInt(wanted.trim()) : null
+  const wantedPrefix = net && wantedCount !== null ? prefixForHosts(net.family, wantedCount) : null
+  const bits = BITS[net?.family ?? 4]
 
+  return (
+    <fieldset disabled={!net} className="mt-4 mb-0 min-w-0 rounded-lg border border-border p-3">
+      <legend className="px-1 text-sm text-text-muted">Size of the network</legend>
+      <div className="flex flex-wrap items-end gap-4">
+        <NumberField
+          label={`Prefix (0 to ${bits})`}
+          min={0}
+          max={bits}
+          value={net ? net.prefix : null}
+          onChange={setPrefix}
+          decreaseLabel="Larger network"
+          increaseLabel="Smaller network"
+          mono
+        />
+
+        {net?.family !== 6 && (
           <div>
-            <label htmlFor="wanted" className="mb-1.5 block text-sm text-text-muted">
-              Room for how many devices
+            <label htmlFor="netmask" className="mb-1.5 block text-sm text-text-muted">
+              Netmask
             </label>
-            <span className="flex items-center gap-2">
-              <input
-                id="wanted"
-                type="text"
-                inputMode="numeric"
-                value={wanted}
-                onChange={(e) => setWanted(e.target.value)}
-                placeholder="e.g. 500"
-                className={`w-32 ${fieldClass({ mono: true })}`}
-              />
-              <Button onClick={() => wantedPrefix !== null && setPrefix(wantedPrefix)} disabled={wantedPrefix === null}>
-                {wantedPrefix === null ? 'Set prefix' : `Use /${wantedPrefix}`}
-              </Button>
-            </span>
+            <select
+              id="netmask"
+              value={net?.prefix ?? ''}
+              onChange={(e) => setPrefix(Number(e.target.value))}
+              className={`block ${fieldClass({ mono: true })}`}
+            >
+              {!net && <option value="">255.255.255.0 (/24)</option>}
+              {NETMASKS.map((mask, prefix) => (
+                <option key={mask} value={prefix}>
+                  {mask} (/{prefix})
+                </option>
+              ))}
+            </select>
           </div>
+        )}
+
+        <div>
+          <label htmlFor="wanted" className="mb-1.5 block text-sm text-text-muted">
+            Room for how many devices
+          </label>
+          <span className="flex items-center gap-2">
+            <input
+              id="wanted"
+              type="text"
+              inputMode="numeric"
+              value={wanted}
+              onChange={(e) => setWanted(e.target.value)}
+              placeholder="For example 500"
+              className={`w-36 ${fieldClass({ mono: true })}`}
+            />
+            <Button onClick={() => wantedPrefix !== null && setPrefix(wantedPrefix)} disabled={wantedPrefix === null}>
+              {wantedPrefix === null ? 'Set prefix' : `Use /${wantedPrefix}`}
+            </Button>
+          </span>
         </div>
-        <p className="mt-2 mb-0 min-h-5 text-sm text-text-muted" role="status">
-          {!net
-          ? 'Enter an address above, such as 192.168.178.1, then set the size here.'
+      </div>
+      <p className="mt-2 mb-0 min-h-5 text-sm text-text-muted" role="status">
+        {!net
+          ? 'Enter an address above to set the size.'
           : wanted.trim() === ''
             ? ''
             : wantedCount === null
               ? 'Enter a whole number.'
               : wantedPrefix === null
-                ? `No IPv${net?.family ?? 4} network has room for that many.`
+                ? `No IPv${net.family} network has room for that many.`
                 : `The smallest network with room for ${formatCount(wantedCount)} is a /${wantedPrefix}.`}
-        </p>
-      </fieldset>
-
-      {!net && <p className="mt-6 mb-0 text-sm text-text-muted">The network’s details appear here.</p>}
-
-      {net && (
-        <>
-          <dl className="mt-6 mb-0 overflow-hidden rounded-lg border border-border">
-            {shown.map(([label, value]) => (
-              <div key={label} className="grid gap-x-4 border-b border-border bg-surface px-3 py-2.5 last:border-b-0 sm:grid-cols-[14rem_1fr]">
-                <dt className="text-sm text-text-muted">{label}</dt>
-                <dd className={`m-0 break-all ${label === 'Kind of range' ? '' : 'font-mono text-[13px] sm:text-sm'}`}>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          {net.note && <p className="mt-3 mb-0 text-sm text-text-muted">{net.note}</p>}
-          <Actions className="mt-3">
-            <CopyButton text={asText} label="Copy all" />
-          </Actions>
-        </>
-      )}
-
-      <Contains current={net?.cidr} onOpen={setInput} />
-
-      <Spanning onOpen={setInput} />
-
-      <Explanation lead="The prefix says how many leading bits of the address name the network; the rest number the addresses in it.">
-        <p>
-          In IPv4 the first address of a network names it and the last is for broadcast, so neither is usable for a
-          device; IPv6 has no such rule.
-        </p>
-      </Explanation>
-    </>
+      </p>
+    </fieldset>
   )
 }
 
@@ -231,116 +399,105 @@ function answer({ address, net, where }: Containment): { verdict: string; rest: 
   }
 }
 
-/** Whether an address lies in a network. */
-function Contains({ current, onOpen }: { current: string | undefined; onOpen: (cidr: string) => void }) {
-  const [address, setAddress] = useState('')
-  const [network, setNetwork] = useState('')
+/** Whether an address lies in a network. `current` is the network that
+ * "Network details" shows, offered right under the field it fills. */
+function Contains({
+  address,
+  setAddress,
+  network,
+  setNetwork,
+  current,
+  onOpen,
+}: {
+  address: string
+  setAddress: (address: string) => void
+  network: string
+  setNetwork: (network: string) => void
+  current: string | undefined
+  onOpen: (cidr: string) => void
+}) {
   const result = address.trim() === '' || network.trim() === '' ? null : contains(address, network)
   const found = result?.ok ? result.value : null
   const said = found && answer(found)
 
   return (
-    <section className="mt-10">
-      <h2 className="mt-0 mb-1 text-xl font-semibold">Is this address in this network?</h2>
-      <p className="mt-0 mb-4 max-w-2xl text-sm text-text-muted">
-        Enter an address and a network to see whether the network contains it, for a firewall rule or an allow list.
-      </p>
-      <div className="grid gap-4 md:grid-cols-2">
-        <AddressField id="in-address" label="Address" value={address} onChange={setAddress} placeholder="192.168.1.77" />
-        <AddressField
-          id="in-network"
-          label="Network, with prefix or netmask"
-          value={network}
-          onChange={setNetwork}
-          placeholder="192.168.1.0/24"
-        />
+    <>
+      <div className="grid gap-x-4 gap-y-3 md:grid-cols-2">
+        <AddressField id="in-address" label="Address" value={address} onChange={setAddress} placeholder="For example 192.168.1.77" />
+        <div>
+          <AddressField
+            id="in-network"
+            label="Network, with prefix or netmask"
+            value={network}
+            onChange={setNetwork}
+            placeholder="For example 192.168.1.0/24"
+          />
+          {current && (
+            <Actions className="mt-2">
+              <Button onClick={() => setNetwork(current)} disabled={current === network.trim()}>
+                Use <span className="font-mono font-normal">{current}</span>
+              </Button>
+            </Actions>
+          )}
+        </div>
       </div>
       <StatusLine error={result && !result.ok ? result.error : undefined} />
 
-      <p role="status" className="mt-1 mb-0 min-h-6">
+      {/* The box is there from the start and tall enough for a usual answer
+          (two lines, four on a narrow screen), so the button under it stays
+          where it is. */}
+      <p role="status" className="mt-1 mb-0 flex min-h-20 items-center rounded-lg max-sm:min-h-30 border border-border bg-surface px-3 py-3 sm:px-4">
         {found && said ? (
-          <>
+          <span>
             <strong className={found.inside ? 'text-ok' : 'text-danger'}>{said.verdict}.</strong> {said.rest}
-          </>
+          </span>
         ) : (
-          !result && <span className="text-sm text-text-muted">The answer appears here.</span>
+          <span className="text-sm text-text-muted">The answer appears here.</span>
         )}
       </p>
 
       <Actions className="mt-3">
-        <Button onClick={() => current && setNetwork(current)} disabled={!current || current === network.trim()}>
-          {current ? `Use ${current} from above` : 'Use the network from above'}
+        <Button onClick={() => found && onOpen(found.net.cidr)} disabled={!found}>
+          Show the network’s details
         </Button>
-        {found && (
-          <Button
-            onClick={() => {
-              onOpen(found.net.cidr)
-              window.scrollTo({ top: 0 })
-            }}
-          >
-            Show the network’s details above
-          </Button>
-        )}
       </Actions>
-    </section>
+    </>
   )
 }
 
 /** The smallest network that contains two addresses. */
-function Spanning({ onOpen }: { onOpen: (cidr: string) => void }) {
-  const [first, setFirst] = useState('')
-  const [second, setSecond] = useState('')
+function Spanning({
+  first,
+  setFirst,
+  second,
+  setSecond,
+  onOpen,
+}: {
+  first: string
+  setFirst: (first: string) => void
+  second: string
+  setSecond: (second: string) => void
+  onOpen: (cidr: string) => void
+}) {
   const result = first.trim() === '' || second.trim() === '' ? null : spanning(first, second)
   const net = result?.ok ? result.value : null
   return (
-    <section className="mt-10">
-      <h2 className="mt-0 mb-1 text-xl font-semibold">Smallest network for two addresses</h2>
-      <p className="mt-0 mb-4 max-w-2xl text-sm text-text-muted">
-        Enter two addresses to find the smallest network that contains both, for a route or a firewall rule that has to
-        cover them.
-      </p>
-      <div className="grid gap-4 md:grid-cols-2">
-        <AddressField id="span-first" label="First address" value={first} onChange={setFirst} placeholder="192.168.1.10" />
-        <AddressField id="span-second" label="Second address" value={second} onChange={setSecond} placeholder="192.168.2.10" />
+    <>
+      <div className="grid gap-x-4 gap-y-3 md:grid-cols-2">
+        <AddressField id="span-first" label="First address" value={first} onChange={setFirst} placeholder="For example 192.168.1.10" />
+        <AddressField id="span-second" label="Second address" value={second} onChange={setSecond} placeholder="For example 192.168.2.10" />
       </div>
       <StatusLine
         error={result && !result.ok ? result.error : undefined}
         note={net ? undefined : 'The smallest network for both appears here.'}
       />
 
-      {net && (
-        <>
-          <dl className="mt-2 mb-0 overflow-hidden rounded-lg border border-border">
-            {(
-              [
-                ['Network', net.cidr],
-                ['Netmask', net.netmask],
-                ['Network address', net.network],
-                [net.family === 4 ? 'Broadcast address' : 'Last address', net.last],
-                ['Addresses in total', formatCount(net.total)],
-              ] as [string, string | undefined][]
-            )
-              .filter(([, value]) => value !== undefined)
-              .map(([label, value]) => (
-                <div key={label} className="grid gap-x-4 border-b border-border bg-surface px-3 py-2.5 last:border-b-0 sm:grid-cols-[14rem_1fr]">
-                  <dt className="text-sm text-text-muted">{label}</dt>
-                  <dd className="m-0 font-mono text-[13px] break-all sm:text-sm">{value}</dd>
-                </div>
-              ))}
-          </dl>
-          <Actions className="mt-3">
-            <Button
-              onClick={() => {
-                onOpen(net.cidr)
-                window.scrollTo({ top: 0 })
-              }}
-            >
-              Show all details above
-            </Button>
-            <CopyButton text={net.cidr} label="Copy network" />
-          </Actions>
-        </>
-      )}
-    </section>
+      <Rows rows={net ? present(spanningRows(net)) : NO_SPANNING} className="mt-2" />
+      <Actions className="mt-3">
+        <Button onClick={() => net && onOpen(net.cidr)} disabled={!net}>
+          Show all details
+        </Button>
+      </Actions>
+    </>
   )
 }

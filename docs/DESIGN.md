@@ -63,6 +63,11 @@ These follow from the site's promises and its Content Security Policy
   look like data.
 - Long values break anywhere (`break-all`) instead of making the page
   scroll sideways.
+- The one exception, on purpose: the Diff's side-by-side view does not
+  break a line, because a config line cut mid-word is hard to compare. Its
+  box scrolls sideways instead (and can be scrolled with the keyboard); the
+  page itself still never does. The one-column view wraps as everything
+  else. Do not "fix" this.
 
 ## Shape and space
 
@@ -86,7 +91,9 @@ These follow from the site's promises and its Content Security Policy
   unchosen option also fill with `surface-2`; the primary button gets 10 %
   brighter.
 - Disabled: 50 % opacity and the default cursor. The control stays where it
-  is; the line under its box says why there is nothing to act on.
+  is; the line under its box says why there is nothing to act on. An option
+  that does not apply right now is switched off, not taken away (Indent
+  while the JSON is minified), so nothing below it moves.
 - Error: the field's border turns `danger` and a `text-sm text-danger` line
   appears under it. The space for that line is always kept, so the page
   never jumps (`StatusLine`).
@@ -102,12 +109,32 @@ These follow from the site's promises and its Content Security Policy
 - **A result made of rows or cards carries its Copy button in each row.**
   This is the pattern for the hashes, the times, the addresses and the
   terminal commands, where each line is copied on its own.
+- **Options stand above the texts they apply to, buttons under them.** A
+  way of reading or showing the input (a format, an ignore option) is an
+  option, not a button beside Clear.
+- **No result is shown for no input.** A result of the empty text (its
+  hashes) looks like an answer and can be copied by mistake. Rows with a
+  dash are not a result (see below).
 - **An empty result area shows one muted line saying what will appear**
-  ("Matches appear here."), or the tool shows a first result when it opens.
+  ("Matches appear here."), or the tool shows a first result when it opens,
+  as every generator does, or its rows with a dash each.
   The line stands in the space that is kept under the box, the same one an
   error uses, so one line covers the empty state, the disabled buttons
   ("Nothing to copy yet.") and the error, and nothing moves when the result
   arrives.
+- **Several calculators on one page stand behind a `Choice` at the top**,
+  and one is shown at a time with only its own fields and result (Subnet).
+  Each keeps what was typed while another is shown. A button that leads to
+  another calculator takes its value along, and the button that fills a
+  field stands directly under that field.
+- **A result made of fixed rows shows its rows from the start** (Subnet):
+  each with its label, a muted dash for the value and no Copy button, so
+  the page says what it will work out, nothing there looks like a result
+  and nothing can be copied by mistake. The controls that work on the
+  result stand in their place, switched off, and one line says what to do
+  first. An answer in words has a box that is there from the start. When
+  the result comes, or the input stops making sense, nothing above or
+  beside it moves.
 - **Explanations past one sentence go in a closed "How it works"
   disclosure** (`Explanation`). At most one sentence is shown; the rest is
   kept, not deleted, and opens on request.
@@ -115,20 +142,47 @@ These follow from the site's promises and its Content Security Policy
   result** (Generate, Draw). Tools that update as you type have no primary
   button. There is at most one on a page.
 
+## Moving between tools
+
+- **The start page has one structure: the groups.** A tool's tags are words
+  the search finds it by; they are not shown and not filtered by.
+- **"/" leads to the tool search from every page.** On the start page it
+  puts the cursor into the search field; on every other page it opens the
+  search over the page (`ToolSearch`), where Enter opens the first match
+  and Escape closes. The key does nothing while the visitor types in a
+  field. "Find a tool" beside "← All tools" opens the same search, for
+  touch screens and for whoever does not know the key.
+- **A tool page ends with "More in" its group**: the other tools of the
+  group, then "All tools".
+- **Wherever a tool can be opened from, a tool that asks a server carries
+  its mark**: the start page, the search and the "More in" row.
+- **What is typed into the search stays on the page.** It is not written
+  into the address, which would send it to the server on a reload.
+- **Nothing takes the cursor when the start page opens.** A tool may put it
+  into its main field, but only on a device with a mouse or trackpad
+  (`useFocusOnFinePointer`); on a touch screen that would open the keyboard
+  over the page.
+- **A search without a match** says so and offers "Clear search".
+
 ## Components
 
 In `src/components/`:
 
 - `Button`: `plain` by default; `primary` as described above.
 - `Choice`: two to four options shown at once, more only where they are
-  short.
+  short; `disabled` while it does not apply. More options than that are a
+  `SelectField`.
 - `Checkbox`.
 - `TextBox`: any multi-line input or output, with `error`, `note` and
   `actions`.
-- `TextField` and `fieldClass`: single-line fields and selects.
+- `TextField`, `SelectField` and `fieldClass`: single-line fields and
+  selects.
 - `NumberField`: a whole number with a minus and a plus button.
 - `StatusLine`: the kept line under a box or result.
 - `Actions`: a row of buttons under a result.
 - `CopyButton`: goes with the output it copies.
 - `Explanation`: the text after a tool.
+- `ToolCard`, `ToolSearchField`, `NoMatch` (`ToolList.tsx`): a tool as a
+  card, the search field and the empty search, shared by the start page and
+  `ToolSearch`.
 - `BackLink`, `ToolPage`, `Layout`: the frame of a page.

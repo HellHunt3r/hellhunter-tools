@@ -6,6 +6,9 @@ import { Explanation } from '../components/Explanation'
 import { TextBox } from '../components/TextBox'
 import { decodeText, encodeText, FORMATS, type Format } from '../lib/encoding'
 
+/** With letters outside ASCII, so that the UTF-8 bytes show in the result. */
+const EXAMPLE = 'A café in Zürich: two coffees, 9 €'
+
 type Side = 'text' | 'encoded'
 
 export function Base64Tool() {
@@ -68,6 +71,7 @@ export function Base64Tool() {
           note={text === '' ? 'Nothing to copy yet.' : undefined}
           actions={
             <>
+              <Button onClick={() => fromText(EXAMPLE)}>Show an example</Button>
               <Button onClick={() => fromText('')} disabled={text === '' && encoded === ''}>
                 Clear
               </Button>

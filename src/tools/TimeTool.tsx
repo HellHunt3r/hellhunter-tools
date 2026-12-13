@@ -1,10 +1,8 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Button } from '../components/Button'
-import { Choice } from '../components/Choice'
 import { CopyButton } from '../components/CopyButton'
 import { Explanation } from '../components/Explanation'
-import { TextField } from '../components/Field'
-import { fieldClass } from '../components/styles'
+import { SelectField, TextField } from '../components/Field'
 import {
   dateToInstant,
   describeIn,
@@ -28,36 +26,11 @@ const UNIT_OPTIONS: { value: UnitChoice; label: string }[] = [
   ...UNITS.map((u) => ({ value: u.unit, label: u.label })),
 ]
 
-function ZoneSelect({
-  label,
-  value,
-  onChange,
-  zones,
-  empty,
-}: {
-  label: string
-  value: string
-  onChange: (zone: string) => void
-  zones: string[]
-  /** The text of a first entry that chooses no zone. */
-  empty?: string
-}) {
-  const id = useId()
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm text-text-muted">
-        {label}
-      </label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={`block w-full ${fieldClass({ mono: true })}`}>
-        {empty && <option value="">{empty}</option>}
-        {zones.map((zone) => (
-          <option key={zone} value={zone}>
-            {zone}
-          </option>
-        ))}
-      </select>
-    </div>
-  )
+/** A choice of time zone; `empty` is the text of a first entry that
+ * chooses none. */
+function ZoneSelect({ label, value, onChange, zones, empty }: { label: string; value: string; onChange: (zone: string) => void; zones: string[]; empty?: string }) {
+  const options = [...(empty ? [{ value: '', label: empty }] : []), ...zones.map((zone) => ({ value: zone, label: zone }))]
+  return <SelectField mono label={label} value={value} onChange={onChange} options={options} />
 }
 
 function Row({ label, value, detail, copy = true }: { label: ReactNode; value: string; detail?: string; copy?: boolean }) {
@@ -148,22 +121,23 @@ export function TimeTool() {
           <div className="font-mono text-2xl text-text">{nowText}</div>
         </div>
         <CopyButton text={nowText} />
-        <Button onClick={() => setTyped({ side: 'unix', text: nowText })}>Convert it</Button>
+        <Button onClick={() => setTyped({ side: 'unix', text: nowText })}>Use this time</Button>
       </div>
 
-      <Choice legend="Unit of the Unix time" name="unit" options={UNIT_OPTIONS} value={unit} onChange={setUnit} />
-
-      <div className="mt-4 grid gap-x-4 gap-y-2 md:grid-cols-2">
-        <TextField
-          mono
-          label="Unix time"
-          value={unixText}
-          onChange={(text) => setTyped({ side: 'unix', text })}
-          placeholder="For example 1700000000"
-          inputMode="decimal"
-          error={unixError}
-          note={unixNote}
-        />
+      <div className="grid gap-x-4 gap-y-2 md:grid-cols-2">
+        <div className="grid gap-x-4 gap-y-2 sm:grid-cols-[1fr_auto]">
+          <TextField
+            mono
+            label="Unix time"
+            value={unixText}
+            onChange={(text) => setTyped({ side: 'unix', text })}
+            placeholder="For example 1700000000"
+            inputMode="decimal"
+            error={unixError}
+            note={unixNote}
+          />
+          <SelectField label="Unit" value={unit} onChange={setUnit} options={UNIT_OPTIONS} />
+        </div>
         <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
           <TextField
             mono

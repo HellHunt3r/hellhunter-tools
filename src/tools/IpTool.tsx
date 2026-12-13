@@ -82,7 +82,7 @@ export function IpTool() {
           const other = answers[family === 4 ? 6 : 4]
           return (
             <section key={family} className="rounded-lg border border-border bg-surface p-4" aria-live="polite">
-              <h2 className="mt-0 mb-2 text-sm font-semibold tracking-wide text-text-muted uppercase">IPv{family}</h2>
+              <h2 className="mt-0 mb-2 text-sm font-semibold text-text-muted">IPv{family}</h2>
               {mine === null || (mine.state !== 'found' && other === null) ? (
                 <p className="m-0 min-h-14 text-text-muted">Asking…</p>
               ) : mine.state === 'found' ? (
@@ -109,11 +109,10 @@ export function IpTool() {
       </div>
 
       <section className="mt-8 max-w-2xl rounded-lg border border-border p-4 text-sm">
-        <h2 className="mt-0 mb-2 text-base font-semibold">This tool asks a server</h2>
+        <h2 className="mt-0 mb-2 text-base font-semibold">What this page asks</h2>
         <p className="mt-0 mb-2 text-text-muted">
-          The tools here work without the network unless they are marked. This one cannot: your public address is only visible from
-          outside. Opening this page made two requests, one to each of these addresses of this site, and each answered
-          with the address it was asked from:
+          Opening this page made two requests, one to each of these addresses of this site, and each answered with
+          the address it was asked from:
         </p>
         <ul className="m-0 list-none p-0 font-mono text-[13px] break-all">
           {FAMILIES.map((family) => (

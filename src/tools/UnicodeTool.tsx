@@ -95,7 +95,10 @@ export function UnicodeTool() {
   const [text, setText] = useState('')
   /** The text that is looked at: `text`, once typing has paused. */
   const [settled, setSettled] = useState('')
-  const [onlyFlagged, setOnlyFlagged] = useState(false)
+  /** "Only the flagged ones" as the visitor set it, or null while they have
+   * not: then it is on whenever something is flagged, so that the table
+   * is not as long as the text. Clear makes it null again. */
+  const [flaggedChoice, setFlaggedChoice] = useState<boolean | null>(null)
   const [spaces, setSpaces] = useState(true)
 
   useEffect(() => {
@@ -124,6 +127,14 @@ export function UnicodeTool() {
     return [...byCode.values()].sort((a, b) => order.indexOf(a.flag.kind) - order.indexOf(b.flag.kind) || a.char.index - b.char.index)
   }, [found])
 
+  const anyFlagged = found !== null && (found.flagged > 0 || found.mixed.length > 0)
+  const onlyFlagged = flaggedChoice ?? anyFlagged
+
+  function change(next: string) {
+    setText(next)
+    if (next === '') setFlaggedChoice(null)
+  }
+
   const rows = useMemo(() => {
     const all = found?.chars ?? []
     return onlyFlagged ? all.filter((char) => char.flag || mixedAt.has(char.index)) : all
@@ -140,20 +151,20 @@ export function UnicodeTool() {
       <TextBox
         label="Text to look at"
         value={text}
-        onChange={setText}
+        onChange={change}
         rows={6}
         placeholder="Paste a text, a link or a piece of code"
         actions={
           <>
             <Button onClick={() => setText(EXAMPLE)}>Show an example</Button>
-            <Button onClick={() => setText('')} disabled={text === ''}>
+            <Button onClick={() => change('')} disabled={text === ''}>
               Clear
             </Button>
           </>
         }
       />
 
-      <p role="status" className={`mt-5 mb-0 min-h-6 ${found && (found.flagged > 0 || found.mixed.length > 0) ? 'font-semibold text-notice' : ''}`}>
+      <p role="status" className={`mt-5 mb-0 min-h-6 ${anyFlagged ? 'font-semibold text-notice' : ''}`}>
         {found ? summarize(found) : <span className="text-sm text-text-muted">What the text contains appears here.</span>}
       </p>
       {found?.cut && (
@@ -162,7 +173,7 @@ export function UnicodeTool() {
         </p>
       )}
 
-      {found && (found.flagged > 0 || found.mixed.length > 0) && (
+      {found && anyFlagged && (
         <>
           <h2 className="mt-5 mb-1.5 text-sm font-normal text-text-muted">
             The text with its hidden characters shown
@@ -225,7 +236,7 @@ export function UnicodeTool() {
               Every character
               {rows.length > SHOWN_ROWS && ` (the first ${SHOWN_ROWS.toLocaleString('en-US')} of ${rows.length.toLocaleString('en-US')})`}
             </h2>
-            <Checkbox label="Only the flagged ones" checked={onlyFlagged} onChange={setOnlyFlagged} />
+            <Checkbox label="Only the flagged ones" checked={onlyFlagged} onChange={setFlaggedChoice} />
           </div>
           <div className="overflow-hidden rounded-lg border border-border bg-surface">
             <table className="w-full border-collapse text-left text-sm">

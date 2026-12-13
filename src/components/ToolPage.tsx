@@ -1,9 +1,14 @@
 import type { ReactNode } from 'react'
-import type { Tool } from '../lib/tools'
+import { groupMates, type Tool } from '../lib/tools'
 import { BackLink } from './BackLink'
+import { TAP_LINK } from './styles'
+import { ToolCard } from './ToolList'
 
-/** The frame of one tool: the way back, its name and its one-line summary. */
+/** The frame of one tool: the way back, its name and its one-line summary
+ * on top; the other tools of its group below, so the next tool is one step
+ * away. */
 export function ToolPage({ tool, children }: { tool: Tool; children: ReactNode }) {
+  const mates = groupMates(tool)
   return (
     <>
       <BackLink />
@@ -16,6 +21,25 @@ export function ToolPage({ tool, children }: { tool: Tool; children: ReactNode }
         </p>
       )}
       {children}
+      {mates.length > 0 && (
+        <nav aria-labelledby="more-tools" className="mt-12">
+          <h2 id="more-tools" className="mt-0 mb-3 text-sm font-semibold text-text-muted">
+            More in {tool.group}
+          </h2>
+          <ul className="m-0 flex list-none flex-wrap items-center gap-3 p-0">
+            {mates.map((mate) => (
+              <li key={mate.slug}>
+                <ToolCard tool={mate} compact />
+              </li>
+            ))}
+            <li>
+              <a href="/" className={`px-1 text-sm text-accent ${TAP_LINK}`}>
+                All tools
+              </a>
+            </li>
+          </ul>
+        </nav>
+      )}
     </>
   )
 }

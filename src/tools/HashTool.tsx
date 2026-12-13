@@ -97,8 +97,11 @@ export function HashTool() {
     chooseFile(event.dataTransfer.files[0])
   }
 
+  // No text is no input: its hashes are not shown, and nothing can match
+  // them. An empty file is input, and has a hash.
+  const hasText = text !== ''
   const fileHashes = run?.state === 'done' ? { [run.algorithm]: run.hex } : {}
-  const comparison = compareExpected(expected, mode === 'text' ? textHashes : fileHashes)
+  const comparison = compareExpected(expected, mode === 'text' ? (hasText ? textHashes : {}) : fileHashes)
   const matched = comparison.state === 'match' ? comparison.algorithm : null
 
   return (
@@ -116,7 +119,14 @@ export function HashTool() {
 
       <div className="mt-5">
         {mode === 'text' ? (
-          <TextBox label="Text to hash" value={text} onChange={setText} rows={5} placeholder="Type or paste text" />
+          <TextBox
+            label="Text to hash"
+            value={text}
+            onChange={setText}
+            rows={5}
+            placeholder="Type or paste text"
+            note={hasText ? undefined : 'The hashes appear here.'}
+          />
         ) : (
           <>
             <Choice
@@ -179,10 +189,10 @@ export function HashTool() {
         />
       </label>
       <p role="status" className="mt-2 mb-0 min-h-6 text-sm">
-        <Verdict comparison={comparison} hasInput={mode === 'text' || run !== null} />
+        <Verdict comparison={comparison} hasInput={mode === 'text' ? hasText : run !== null} mode={mode} />
       </p>
 
-      {mode === 'text' && (
+      {mode === 'text' && hasText && (
         <dl className="mt-4 mb-0 grid gap-3">
           {ALGORITHMS.map((a) => (
             <HashRow key={a.id} label={a.label} hex={textHashes[a.id]} matched={matched === a.id} />
@@ -212,7 +222,7 @@ function HashRow({ label, hex, matched }: { label: string; hex: string; matched:
       <dt className="flex flex-wrap items-center justify-between gap-2 text-sm text-text-muted">
         <span>
           {label}
-          {matched && <span className="ml-2 font-semibold text-ok">matches</span>}
+          {matched && <span className="ml-2 font-semibold text-ok">Matches</span>}
         </span>
         <CopyButton text={hex} />
       </dt>
@@ -261,7 +271,7 @@ function FileResult({ run, matched, onCancel }: { run: Run; matched: boolean; on
   )
 }
 
-function Verdict({ comparison, hasInput }: { comparison: Comparison; hasInput: boolean }) {
+function Verdict({ comparison, hasInput, mode }: { comparison: Comparison; hasInput: boolean; mode: Mode }) {
   switch (comparison.state) {
     case 'empty':
       return null
@@ -272,7 +282,7 @@ function Verdict({ comparison, hasInput }: { comparison: Comparison; hasInput: b
         <span className="text-text-muted">
           {hasInput
             ? `This looks like ${algorithmLabel(comparison.algorithm)}; waiting for the result.`
-            : `This looks like ${algorithmLabel(comparison.algorithm)}. Choose a file to compare it with.`}
+            : `This looks like ${algorithmLabel(comparison.algorithm)}. ${mode === 'text' ? 'Type a text' : 'Choose a file'} to compare it with.`}
         </span>
       )
     case 'match':

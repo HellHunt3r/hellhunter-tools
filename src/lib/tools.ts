@@ -4,7 +4,7 @@
  * src/tools/index.ts.
  *
  * A tool has one group, which decides its section on the start page, and
- * one or more tags, which the start page filters by. A tag is a topic that
+ * one or more tags, which the search finds it by. A tag is a topic that
  * runs across the groups, so it should not repeat a group's name. */
 
 import { IP_ENDPOINTS } from './myip.ts'
@@ -197,28 +197,8 @@ export function searchTools(query: string, tools: Tool[] = TOOLS): Tool[] {
   })
 }
 
-export interface Filtered {
-  /** The tools that match the search and carry the tag, in list order. */
-  shown: Tool[]
-  /** How many tools match the search, in all and for each tag. The counts
-   * do not depend on the chosen tag, so they say where the matches are. */
-  counts: { all: number } & Record<Tag, number>
-  /** How many tools match the search but lack the tag. */
-  hiddenByTag: number
-}
-
-/** The search and the tag filter together. `tag` null means every tag. */
-export function filterTools(query: string, tag: Tag | null, tools: Tool[] = TOOLS): Filtered {
-  const found = searchTools(query, tools)
-  const shown = tag ? found.filter((t) => t.tags.includes(tag)) : found
-  const counts = { all: found.length } as Filtered['counts']
-  for (const each of TAGS) counts[each] = found.filter((t) => t.tags.includes(each)).length
-  return { shown, counts, hiddenByTag: found.length - shown.length }
-}
-
-/** The tag an address asks for: the `tag` parameter of its query string
- * (`?tag=security`). Null when there is none or it names no known tag. */
-export function parseTag(search: string): Tag | null {
-  const value = new URLSearchParams(search).get('tag')
-  return (TAGS as readonly string[]).includes(value ?? '') ? (value as Tag) : null
+/** The other ready tools of a tool's group, in list order: where a visitor
+ * may want to go next from that tool's page. */
+export function groupMates(tool: Tool, tools: Tool[] = TOOLS): Tool[] {
+  return tools.filter((t) => t.ready && t.group === tool.group && t.slug !== tool.slug)
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ABOUT_PATH, CHANGELOG_PATH, pagePaths, PRIVACY_PATH, resolveRoute } from './routes'
 import readme from '../../README.md?raw'
-import { filterTools, GROUPS, parseTag, searchTools, serverOrigins, serverTools, TAGS, TOOLS } from './tools'
+import { groupMates, GROUPS, searchTools, serverOrigins, serverTools, TAGS, TOOLS } from './tools'
 import { TOOL_PAGES } from '../tools'
 
 describe('the tool list', () => {
@@ -84,43 +84,20 @@ describe('searchTools by tag', () => {
   })
 })
 
-describe('filterTools', () => {
-  it('shows everything without a search and a tag', () => {
-    const { shown, counts, hiddenByTag } = filterTools('', null)
-    expect(shown).toEqual(TOOLS)
-    expect(counts.all).toBe(TOOLS.length)
-    expect(hiddenByTag).toBe(0)
+describe('groupMates', () => {
+  it('lists the other ready tools of the same group, in list order', () => {
+    const tools = [
+      { ...TOOLS[0], slug: 'a', group: 'Network' as const },
+      { ...TOOLS[0], slug: 'b', group: 'Generators' as const },
+      { ...TOOLS[0], slug: 'c', group: 'Network' as const, ready: false },
+      { ...TOOLS[0], slug: 'd', group: 'Network' as const },
+    ]
+    expect(groupMates(tools[0], tools).map((t) => t.slug)).toEqual(['d'])
+    expect(groupMates(tools[1], tools)).toEqual([])
   })
 
-  it('keeps only the tools with the tag, and counts the rest as hidden', () => {
-    const { shown, hiddenByTag } = filterTools('', 'security')
-    expect(shown.map((t) => t.slug)).toEqual(['password', 'hash', 'jwt', 'unicode'])
-    expect(hiddenByTag).toBe(TOOLS.length - 4)
-  })
-
-  it('needs the search and the tag to match', () => {
-    expect(filterTools('token', 'security').shown.map((t) => t.slug)).toEqual(['jwt'])
-    const outside = filterTools('token', 'linux')
-    expect(outside.shown).toEqual([])
-    expect(outside.hiddenByTag).toBe(1)
-  })
-
-  it('counts the matches of the search per tag, whatever tag is chosen', () => {
-    const { counts } = filterTools('token', 'linux')
-    expect(counts).toEqual({ all: 1, security: 1, developer: 1, web: 1, linux: 0, everyday: 0 })
-  })
-})
-
-describe('parseTag', () => {
-  it('reads a known tag from the query string', () => {
-    expect(parseTag('?tag=security')).toBe('security')
-    expect(parseTag('?x=1&tag=linux')).toBe('linux')
-  })
-
-  it('answers null for no tag or an unknown one', () => {
-    expect(parseTag('')).toBeNull()
-    expect(parseTag('?tag=nope')).toBeNull()
-    expect(parseTag('?tag=Security')).toBeNull()
+  it('never lists the tool itself', () => {
+    for (const tool of TOOLS) expect(groupMates(tool)).not.toContain(tool)
   })
 })
 

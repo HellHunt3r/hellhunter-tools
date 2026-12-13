@@ -32,7 +32,7 @@ export default function App() {
 
   if (route.page === 'home') {
     return (
-      <Layout>
+      <Layout home>
         <HomePage />
       </Layout>
     )

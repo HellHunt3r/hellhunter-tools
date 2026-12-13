@@ -122,17 +122,18 @@ export function JsonTool() {
         <Choice legend="Read the input as" name="from" options={FROM} value={from} onChange={setFrom} />
         <Choice legend="Write" name="to" options={TO} value={to} onChange={setTo} />
       </div>
-      {to !== 'json-min' && (
-        <div className="mt-4">
-          <Choice
-            legend="Indent"
-            name="indent"
-            options={to === 'yaml' ? INDENTS.filter((i) => i.value !== 'tab') : INDENTS}
-            value={String(usedIndent) as '2' | '4' | 'tab'}
-            onChange={(value) => setIndent(value === 'tab' ? 'tab' : value === '4' ? 4 : 2)}
-          />
-        </div>
-      )}
+      {/* Minified JSON has no indent: the choice is switched off, not taken
+          away, so the boxes stay where they are. */}
+      <div className="mt-4">
+        <Choice
+          legend="Indent"
+          name="indent"
+          options={to === 'yaml' ? INDENTS.filter((i) => i.value !== 'tab') : INDENTS}
+          value={String(usedIndent) as '2' | '4' | 'tab'}
+          onChange={(value) => setIndent(value === 'tab' ? 'tab' : value === '4' ? 4 : 2)}
+          disabled={to === 'json-min'}
+        />
+      </div>
 
       <div className="mt-5 grid gap-4 md:grid-cols-2">
         <TextBox
@@ -143,7 +144,6 @@ export function JsonTool() {
           onChange={large ? undefined : change}
           error={error}
           rows={lines(input)}
-          wrap={false}
           placeholder="Paste JSON or YAML"
           actions={
             <>

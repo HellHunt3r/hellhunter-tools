@@ -2,6 +2,11 @@
 
 What changed on tools.hellhunter.dev, by release. Each release is one commit of the public repository, and the site shows this list at /changelog.
 
+## 2026-12-13
+
+- Subnet: one calculator at a time, and a Copy button for every row
+- Subnet: the result table and the size controls are there before you type- #97⁠
+
 ## 2026-12-11
 
 - New tool: Unicode inspector
@@ -10,6 +15,8 @@ What changed on tools.hellhunter.dev, by release. Each release is one commit of 
 - About page: why the site exists and who is behind it
 - The privacy link moves to the top of every page
 - What's new page: what changed with each release
+- Start page: groups only and a shorter intro; find another tool from any page with “/”
+- Ten tools tidied up: no hashes of nothing, Random starts with a number, long lines in a side-by-side diff scroll in their own box
 
 ## 2026-12-10
 

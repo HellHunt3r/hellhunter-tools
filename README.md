@@ -178,9 +178,10 @@ shows, which button may be primary. A new tool follows it and uses the shared
 pieces in `src/components/`.
 
 Each entry has one group and one or more tags. The group is the tool's
-section on the start page. The tags (`TAGS` in `src/lib/tools.ts`) are what
-the start page filters by: topics that run across the groups, such as
-`security` or `linux`. Give a tool every tag that fits, and add a new tag
+section on the start page and decides which tools are offered under it as
+"More in …". The tags (`TAGS` in `src/lib/tools.ts`) are words the search
+finds a tool by: topics that run across the groups, such as `security` or
+`linux`. Give a tool every tag that fits, and add a new tag
 only when several tools would carry it.
 
 ## Running it in a container

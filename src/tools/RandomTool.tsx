@@ -42,7 +42,6 @@ interface Result {
 
 export function RandomTool() {
   const [mode, setMode] = useState<Mode>('number')
-  const [result, setResult] = useState<Result | null>(null)
 
   const [min, setMin] = useState('1')
   const [max, setMax] = useState('100')
@@ -70,26 +69,34 @@ export function RandomTool() {
   const usesList = mode === 'pick' || mode === 'shuffle'
   const ready = mode === 'number' ? rangeError === '' : mode === 'dice' ? true : entries.length > 0
 
-  function draw() {
-    if (mode === 'number' && low !== null && high !== null) {
+  /** One draw with the settings as they are, or null where there is
+   * nothing to draw from. */
+  function drawn(what: Mode): Result | null {
+    if (what === 'number') {
+      if (low === null || high === null || rangeError !== '') return null
       const values = randomInts(low, high, count, repeats)
       const short = values.length < count
-      setResult({
+      return {
         values: values.map(String),
         note: short ? `The range has only ${values.length} different numbers.` : undefined,
-      })
-    } else if (mode === 'dice') {
+      }
+    }
+    if (what === 'dice') {
       const values = randomInts(1, sides, dice)
       const sum = values.reduce((a, b) => a + b, 0)
-      setResult({ values: values.map(String), note: values.length > 1 ? `Sum: ${sum}` : undefined })
-    } else if (mode === 'pick') {
+      return { values: values.map(String), note: values.length > 1 ? `Sum: ${sum}` : undefined }
+    }
+    if (entries.length === 0) return null
+    if (what === 'pick') {
       const values = pick(entries, pickCount, pickRepeats)
       const short = values.length < pickCount
-      setResult({ values, note: short ? `The list has only ${values.length} entries.` : undefined })
-    } else if (mode === 'shuffle') {
-      setResult({ values: shuffle(entries) })
+      return { values, note: short ? `The list has only ${values.length} entries.` : undefined }
     }
+    return { values: shuffle(entries) }
   }
+
+  // The page opens with a first draw, as the other generators do.
+  const [result, setResult] = useState<Result | null>(() => drawn('number'))
 
   const text = result?.values.join('\n') ?? ''
   // Numbers and dice read best side by side; list entries can be long.
@@ -104,7 +111,8 @@ export function RandomTool() {
         value={mode}
         onChange={(next) => {
           setMode(next)
-          setResult(null)
+          // A number or dice are drawn at once; a list waits for its button.
+          setResult(next === 'number' || next === 'dice' ? drawn(next) : null)
         }}
       />
 
@@ -205,7 +213,7 @@ export function RandomTool() {
       </p>
 
       <Actions className="mt-2">
-        <Button variant="primary" onClick={draw} disabled={!ready}>
+        <Button variant="primary" onClick={() => setResult(drawn(mode))} disabled={!ready}>
           {mode === 'dice' ? 'Roll' : mode === 'shuffle' ? 'Shuffle' : mode === 'pick' ? 'Pick' : 'Draw'}
         </Button>
         <CopyButton text={text} label={result && result.values.length > 1 ? 'Copy all' : 'Copy'} />
