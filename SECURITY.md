@@ -1,7 +1,7 @@
 # Reporting a security problem
 
 Please report it in private, not in public: open
-<https://github.com/HellHunt3r/hellhunter-tools/security/advisories/new>
+<https://github.com/HellHunt3r/tools/security/advisories/new>
 (the repository's Security tab, "Report a vulnerability"). You need a GitHub
 account for it. Only the maintainer sees the report.
 

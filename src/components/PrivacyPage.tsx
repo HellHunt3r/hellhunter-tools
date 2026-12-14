@@ -303,7 +303,7 @@ export function PrivacyPage() {
           <Command inset>
             {[
               `git clone ${REPO_URL}`,
-              'cd hellhunter-tools',
+              'cd tools',
               `git checkout ${BUILD_COMMIT || '<commit>'}`,
               'npm ci',
               'npm run build',

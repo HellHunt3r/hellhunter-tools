@@ -150,7 +150,7 @@ The setup is kept small, to keep maintenance low:
 
 ## This repository
 
-The public repository, <https://github.com/HellHunt3r/hellhunter-tools>, is a
+The public repository, <https://github.com/HellHunt3r/tools>, is a
 published copy of the code with one commit per release of the site. The work
 is done elsewhere and each release is copied over, so the history there is
 the list of releases. The commit named at the foot of every page of the site

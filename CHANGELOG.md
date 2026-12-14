@@ -10,6 +10,7 @@ What changed on tools.hellhunter.dev, by release. Each release is one commit of 
 - Numbers are written the way your browser writes them, and the Unit converter lets you choose point or comma
 - URL parser: see the parts of a link and its query parameters decoded
 - URL parser: parameters after the # are shown decoded too
+- The source code moved to github.com/HellHunt3r/tools
 
 ## 2026-12-13
 

@@ -36,8 +36,8 @@ and 443 in over both families.
 On the server, with Docker and its compose plugin installed:
 
 ```sh
-git clone https://github.com/HellHunt3r/hellhunter-tools.git
-cd hellhunter-tools
+git clone https://github.com/HellHunt3r/tools.git
+cd tools
 BUILD_COMMIT=$(git rev-parse HEAD) docker compose up --build --detach --wait
 ```
 
