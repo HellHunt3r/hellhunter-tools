@@ -12,7 +12,7 @@ ENV BUILD_COMMIT=$BUILD_COMMIT
 RUN npm run build
 
 # ── Stage 2: serve it ───────────────────────────────────────────
-FROM docker.io/library/nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3
+FROM docker.io/library/nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
 
 # Security fixes for the base image's packages that came out after it was
 # built (the image scan fails on a high or critical finding with a fix).
