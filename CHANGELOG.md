@@ -9,6 +9,7 @@ What changed on tools.hellhunter.dev, by release. Each release is one commit of 
 - New tool: Unit converter for data sizes, data rates, transfer times and everyday units
 - Numbers are written the way your browser writes them, and the Unit converter lets you choose point or comma
 - URL parser: see the parts of a link and its query parameters decoded
+- URL parser: parameters after the # are shown decoded too
 
 ## 2026-12-13
 

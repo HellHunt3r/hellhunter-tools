@@ -45,6 +45,9 @@ export interface ParsedUrl {
   query: string
   fragment: string
   params: Param[]
+  /** The parameters in the fragment, when it holds any: a sign-in link
+   * often carries its token there. */
+  fragmentParams: Param[]
 }
 
 const ok = <T>(value: T): Result<T> => ({ ok: true, value })
@@ -154,6 +157,16 @@ export function queryParams(query: string): Param[] {
     })
 }
 
+/** The parameters a fragment (without its "#") holds: the whole of it when
+ * it is written like a query string ("access_token=…&token_type=bearer"),
+ * or what follows a "?" in it ("/route?tab=2"). None for a plain fragment
+ * such as "section-2". */
+export function fragmentParams(fragment: string): Param[] {
+  const mark = fragment.indexOf('?')
+  const text = mark < 0 ? fragment : fragment.slice(mark + 1)
+  return text.includes('=') ? queryParams(text) : []
+}
+
 /** Why a browser cannot read `input`, which starts with a scheme that needs
  * a host. */
 function whyNot(input: string, scheme: string): string {
@@ -219,6 +232,7 @@ export function parseUrl(input: string): Result<ParsedUrl> {
   const host = url.hostname
   const hostUnicode = hostToUnicode(host)
   const query = url.search.slice(1)
+  const fragment = url.hash.slice(1)
   return ok({
     href: url.href,
     asWritten: url.href === text,
@@ -232,8 +246,9 @@ export function parseUrl(input: string): Result<ParsedUrl> {
     defaultPort: DEFAULT_PORTS[scheme] ?? null,
     path: url.pathname,
     query,
-    fragment: url.hash.slice(1),
+    fragment,
     params: queryParams(query),
+    fragmentParams: fragmentParams(fragment),
   })
 }
 

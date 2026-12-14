@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildUrl, exampleUrl, hostToUnicode, parseUrl, punycodeDecode, queryParams } from './url.ts'
+import { buildUrl, exampleUrl, fragmentParams, hostToUnicode, parseUrl, punycodeDecode, queryParams } from './url.ts'
 
 function read(input: string) {
   const result = parseUrl(input)
@@ -137,6 +137,33 @@ describe('queryParams', () => {
     const [next, plain] = queryParams('next=https%3A%2F%2Fexample.org%2Flogin%3Ftoken%3Dabc&x=https')
     expect(next).toMatchObject({ value: 'https://example.org/login?token=abc', isUrl: true })
     expect(plain.isUrl).toBe(false)
+  })
+})
+
+describe('fragmentParams', () => {
+  it('reads a fragment that is written like a query string', () => {
+    const url = read('https://app.example/callback#access_token=abc%2B123&token_type=bearer&expires_in=3600')
+    expect(url.params).toEqual([])
+    expect(url.fragmentParams.map((p) => [p.name, p.value])).toEqual([
+      ['access_token', 'abc+123'],
+      ['token_type', 'bearer'],
+      ['expires_in', '3600'],
+    ])
+  })
+
+  it('reads what follows a question mark in the fragment', () => {
+    expect(fragmentParams('/inbox?tab=2&next=https%3A%2F%2Fexample.org%2F')).toMatchObject([
+      { name: 'tab', value: '2' },
+      { name: 'next', value: 'https://example.org/', isUrl: true },
+    ])
+  })
+
+  it('finds none in a plain fragment', () => {
+    expect(fragmentParams('')).toEqual([])
+    expect(fragmentParams('section-2')).toEqual([])
+    expect(fragmentParams('/inbox/42')).toEqual([])
+    expect(fragmentParams('/inbox?')).toEqual([])
+    expect(read(exampleUrl()).fragmentParams).toEqual([])
   })
 })
 

@@ -89,6 +89,11 @@ export function UrlTool() {
     setOuter([])
   }
 
+  function readInner(inner: string) {
+    setOuter([...outer, text])
+    setText(inner)
+  }
+
   const result = text.trim() === '' ? null : parseUrl(text)
   const url = result?.ok ? result.value : null
 
@@ -135,10 +140,7 @@ export function UrlTool() {
         {url && url.params.length > 0 ? (
           <Params
             params={url.params}
-            onRead={(inner) => {
-              setOuter([...outer, text])
-              setText(inner)
-            }}
+            onRead={readInner}
           />
         ) : (
           <p className="m-0 text-sm text-text-muted">
@@ -146,6 +148,15 @@ export function UrlTool() {
           </p>
         )}
       </section>
+
+      {/* Only for a fragment that holds parameters. It stands last, so
+          nothing above it moves when it comes. */}
+      {url && url.fragmentParams.length > 0 && (
+        <section className="mt-6">
+          <h2 className="mt-0 mb-1.5 text-sm font-normal text-text-muted">Fragment parameters</h2>
+          <Params params={url.fragmentParams} onRead={readInner} />
+        </section>
+      )}
 
       <Explanation lead="A link can carry a token or a mark that follows you: read it before you pass it on or paste it into another site.">
         <p>
@@ -163,6 +174,10 @@ export function UrlTool() {
         <p>
           In the query string, percent encoding is read as UTF-8 and a plus sign as a space, as forms write it. The
           query row above the parameters keeps the text as it is written.
+        </p>
+        <p>
+          The fragment, after the #, is not sent to the server, but a script on the page it opens can read it. Sign-in
+          links often carry a token there, so parameters in the fragment get a table of their own.
         </p>
       </Explanation>
     </>
