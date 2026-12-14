@@ -18,14 +18,3 @@ export function beginning(text: string): string {
 export function size(text: string): string {
   return text.length < 1_000_000 ? `${Math.round(text.length / 1000)} kB` : `${(text.length / 1_000_000).toFixed(1)} MB`
 }
-
-/** Saves a text as a file. The link is made and used on the page; nothing
- * is sent anywhere. */
-export function download(text: string, name: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  URL.revokeObjectURL(url)
-}

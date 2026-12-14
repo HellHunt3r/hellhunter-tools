@@ -4,7 +4,8 @@ import { Choice } from '../components/Choice'
 import { CopyButton } from '../components/CopyButton'
 import { Explanation } from '../components/Explanation'
 import { TextBox } from '../components/TextBox'
-import { beginning, download, LARGE, size } from '../lib/bigtext'
+import { beginning, LARGE, size } from '../lib/bigtext'
+import { saveText } from '../lib/download'
 import type { Converted, Format, Indent, Target } from '../lib/convert'
 import type { ConvertReply, ConvertRequest } from '../lib/convert.worker'
 
@@ -181,7 +182,7 @@ export function JsonTool() {
             actions={
               <>
                 <CopyButton text={output} label={largeOutput ? 'Copy all' : 'Copy'} />
-                <Button onClick={() => download(output, to === 'yaml' ? 'result.yaml' : 'result.json')} disabled={output === ''}>
+                <Button onClick={() => saveText(output, to === 'yaml' ? 'result.yaml' : 'result.json')} disabled={output === ''}>
                   Download
                 </Button>
               </>

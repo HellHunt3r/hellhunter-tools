@@ -7,8 +7,8 @@ and trackers, and you cannot tell what happens to what you type in. These
 tools are the opposite: everything is computed in your browser, and the source
 is here so you can check that yourself.
 
-> Status: live at <https://tools.hellhunter.dev>, with fourteen tools so far (UUID
-> generator, password generator, random numbers and picks, What's my IP,
+> Status: live at <https://tools.hellhunter.dev>, with fifteen tools so far (UUID
+> generator, password generator, random numbers and picks, QR codes, What's my IP,
 > subnet calculator, Base64/URL/hex, JWT decoder, hashes, JSON and YAML,
 > regex tester, text diff, Unicode inspector, a clock with stopwatch and
 > timer, Unix time and time zones).
@@ -141,6 +141,8 @@ The setup is kept small, to keep maintenance low:
     own. It is loaded only on that tool's page, in background code. JSON is
     formatted by code of this site (`src/lib/json.ts`), so that no number is
     rounded on the way.
+  The QR codes are made by code of this site too (`src/lib/qr.ts`); a decoder
+  package reads them back in the tests and is not part of the site.
 - The tools are TypeScript, because they have to run in the browser. Python
   is for scripts and checks around the build. Python in
   the browser (Pyodide) was ruled out: it costs a download of several

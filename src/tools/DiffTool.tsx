@@ -6,7 +6,8 @@ import { Choice } from '../components/Choice'
 import { CopyButton } from '../components/CopyButton'
 import { Explanation } from '../components/Explanation'
 import { TextBox } from '../components/TextBox'
-import { beginning, download, LARGE, size } from '../lib/bigtext'
+import { beginning, LARGE, size } from '../lib/bigtext'
+import { saveText } from '../lib/download'
 import { remarks, splitLines, summary, unified, type Block, type Compared, type Lines, type Part } from '../lib/diff'
 import type { DiffReply, DiffRequest } from '../lib/diff.worker'
 import { formatJson } from '../lib/json'
@@ -492,7 +493,7 @@ export function DiffTool() {
           )}
           <Actions className="mt-3">
             <CopyButton text={patch} label="Copy as unified diff" />
-            <Button onClick={() => download(patch, 'changes.diff')} disabled={patch === ''}>
+            <Button onClick={() => saveText(patch, 'changes.diff')} disabled={patch === ''}>
               Download
             </Button>
           </Actions>

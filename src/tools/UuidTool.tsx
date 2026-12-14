@@ -6,6 +6,7 @@ import { Choice } from '../components/Choice'
 import { CopyButton } from '../components/CopyButton'
 import { Explanation } from '../components/Explanation'
 import { NumberField } from '../components/NumberField'
+import { saveText } from '../lib/download'
 import { generateIds, MAX_COUNT, type IdKind } from '../lib/ids'
 
 const KINDS: { kind: IdKind; label: string; note: string }[] = [
@@ -29,12 +30,7 @@ export function UuidTool() {
   }
 
   function download() {
-    const url = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/plain' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `${kind}.txt`
-    link.click()
-    URL.revokeObjectURL(url)
+    saveText(text + '\n', `${kind}.txt`)
   }
 
   return (

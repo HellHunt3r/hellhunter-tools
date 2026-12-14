@@ -89,6 +89,15 @@ export const TOOLS: Tool[] = [
     ready: true,
   },
   {
+    slug: 'qr',
+    name: 'QR code generator',
+    summary: 'A QR code for a text, a link or a Wi-Fi network, saved as SVG or PNG.',
+    group: 'Generators',
+    tags: ['everyday', 'web'],
+    keywords: ['qrcode', 'wifi', 'wi-fi', 'wlan', 'barcode', 'scan', 'link', 'url', 'svg', 'png', 'image', 'share'],
+    ready: true,
+  },
+  {
     slug: 'ip',
     name: 'What’s my IP',
     summary: 'Your public IPv4 and IPv6 address.',

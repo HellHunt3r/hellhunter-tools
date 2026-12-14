@@ -7,6 +7,7 @@ import { IpTool } from './IpTool'
 import { JsonTool } from './JsonTool'
 import { JwtTool } from './JwtTool'
 import { PasswordTool } from './PasswordTool'
+import { QrTool } from './QrTool'
 import { RandomTool } from './RandomTool'
 import { RegexTool } from './RegexTool'
 import { SubnetTool } from './SubnetTool'
@@ -23,6 +24,7 @@ export const TOOL_PAGES: Record<string, ComponentType> = {
   jwt: JwtTool,
   password: PasswordTool,
   random: RandomTool,
+  qr: QrTool,
   subnet: SubnetTool,
   json: JsonTool,
   regex: RegexTool,
