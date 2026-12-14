@@ -13,6 +13,7 @@ import { RegexTool } from './RegexTool'
 import { SubnetTool } from './SubnetTool'
 import { TimeTool } from './TimeTool'
 import { UnicodeTool } from './UnicodeTool'
+import { UnitsTool } from './UnitsTool'
 import { UuidTool } from './UuidTool'
 
 /** The page of every ready tool, by slug (src/lib/tools.ts). */
@@ -22,6 +23,7 @@ export const TOOL_PAGES: Record<string, ComponentType> = {
   hash: HashTool,
   ip: IpTool,
   jwt: JwtTool,
+  units: UnitsTool,
   password: PasswordTool,
   random: RandomTool,
   qr: QrTool,

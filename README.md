@@ -7,9 +7,9 @@ and trackers, and you cannot tell what happens to what you type in. These
 tools are the opposite: everything is computed in your browser, and the source
 is here so you can check that yourself.
 
-> Status: live at <https://tools.hellhunter.dev>, with fifteen tools so far (UUID
+> Status: live at <https://tools.hellhunter.dev>, with sixteen tools so far (UUID
 > generator, password generator, random numbers and picks, QR codes, What's my IP,
-> subnet calculator, Base64/URL/hex, JWT decoder, hashes, JSON and YAML,
+> subnet calculator, Base64/URL/hex, JWT decoder, hashes, unit converter, JSON and YAML,
 > regex tester, text diff, Unicode inspector, a clock with stopwatch and
 > timer, Unix time and time zones).
 
@@ -177,8 +177,9 @@ only shows it.
 
 How a page looks, reads and behaves is written down in
 [`docs/DESIGN.md`](docs/DESIGN.md): where actions sit, what an empty result
-shows, which button may be primary. A new tool follows it and uses the shared
-pieces in `src/components/`.
+shows, which button may be primary, how a tool with decimal numbers lets the
+visitor choose between `1,234.5` and `1.234,5`. A new tool follows it and
+uses the shared pieces in `src/components/`.
 
 Each entry has one group and one or more tags. The group is the tool's
 section on the start page and decides which tools are offered under it as

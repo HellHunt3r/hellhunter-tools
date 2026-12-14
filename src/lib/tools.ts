@@ -149,6 +149,20 @@ export const TOOLS: Tool[] = [
     ready: true,
   },
   {
+    slug: 'units',
+    name: 'Unit converter',
+    summary: 'Data sizes and rates with MB and MiB told apart, the time a transfer takes, and everyday units.',
+    group: 'Encode and convert',
+    tags: ['everyday', 'developer', 'linux'],
+    keywords: [
+      'convert', 'mb', 'mib', 'gb', 'gib', 'tb', 'tib', 'kb', 'kib', 'megabyte', 'mebibyte', 'gigabyte', 'gibibyte',
+      'bytes', 'bits', 'mbit', 'mbps', 'bandwidth', 'download', 'upload', 'transfer', 'disk', 'storage', 'length',
+      'weight', 'mass', 'temperature', 'celsius', 'fahrenheit', 'kelvin', 'volume', 'area', 'speed', 'miles',
+      'km', 'inch', 'feet', 'pounds', 'kg', 'litres', 'gallon', 'metric', 'imperial',
+    ],
+    ready: true,
+  },
+  {
     slug: 'json',
     name: 'JSON and YAML',
     summary: 'Format, minify and check JSON and YAML, and convert one into the other.',

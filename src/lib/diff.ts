@@ -4,6 +4,8 @@
  * the first text into the second (Myers, "An O(ND) Difference Algorithm",
  * 1986, in its linear-space form). */
 
+import { grouped } from './notation'
+
 export interface Options {
   ignoreCase: boolean
   /** Runs of white space count as one space, and none at the ends of a line. */
@@ -290,7 +292,7 @@ export function compare(a: Lines, b: Lines, options: Options): Compared {
   return out
 }
 
-const count = (n: number, what: string) => `${n.toLocaleString('en-US')} ${what}${n === 1 ? '' : 's'}`
+const count = (n: number, what: string) => `${grouped(n)} ${what}${n === 1 ? '' : 's'}`
 
 /** "2 lines changed, 1 line added, 3 lines removed". */
 export function summary(compared: Compared): string {

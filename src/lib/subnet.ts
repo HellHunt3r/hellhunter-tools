@@ -4,6 +4,7 @@
 
 import type { Result } from './encoding.ts'
 import { BITS, expandIPv6, formatAddress, parseAddress, parseIPv4, type Address, type Family } from './ip.ts'
+import { grouped, localMark, type Mark } from './notation'
 
 export interface Subnet {
   family: Family
@@ -237,8 +238,8 @@ export const NETMASKS: string[] = Array.from({ length: 33 }, (_, prefix) =>
 )
 
 /** 16,777,216 or, for the huge counts of IPv6, also as a power of two. */
-export function formatCount(count: bigint): string {
-  const digits = count.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+export function formatCount(count: bigint, mark: Mark = localMark()): string {
+  const digits = grouped(count, mark)
   const power = count.toString(2).length - 1
   return count === 1n << BigInt(power) && power >= 32 ? `${digits} (2^${power})` : digits
 }

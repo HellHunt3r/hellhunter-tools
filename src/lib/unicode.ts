@@ -13,6 +13,7 @@
  * numbers. */
 
 import { bytesToHex, utf8Encode } from './encoding.ts'
+import { grouped } from './notation'
 
 export type Kind = 'bidi' | 'invisible' | 'space' | 'control' | 'private' | 'unassigned' | 'broken'
 
@@ -386,12 +387,12 @@ export function inspect(text: string, most = MOST): Inspection {
 export function summarize(found: Inspection): string {
   const total = found.chars.length
   const words = found.mixed.length
-  const wordsSaid = words === 0 ? '' : `${words.toLocaleString('en-US')} word${words === 1 ? ' mixes' : 's mix'} alphabets`
+  const wordsSaid = words === 0 ? '' : `${grouped(words)} word${words === 1 ? ' mixes' : 's mix'} alphabets`
   if (found.flagged === 0) {
-    return words === 0 ? `Nothing unusual in ${total.toLocaleString('en-US')} character${total === 1 ? '' : 's'}.` : `No hidden characters, but ${wordsSaid}.`
+    return words === 0 ? `Nothing unusual in ${grouped(total)} character${total === 1 ? '' : 's'}.` : `No hidden characters, but ${wordsSaid}.`
   }
-  const kinds = KINDS.filter(({ kind }) => found.counts[kind]).map(({ kind, one, many }) => `${found.counts[kind]!.toLocaleString('en-US')} ${found.counts[kind] === 1 ? one : many}`)
-  const head = `${found.flagged.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} character${total === 1 ? '' : 's'} ${found.flagged === 1 ? 'is' : 'are'} flagged: ${kinds.join(', ')}.`
+  const kinds = KINDS.filter(({ kind }) => found.counts[kind]).map(({ kind, one, many }) => `${grouped(found.counts[kind]!)} ${found.counts[kind] === 1 ? one : many}`)
+  const head = `${grouped(found.flagged)} of ${grouped(total)} character${total === 1 ? '' : 's'} ${found.flagged === 1 ? 'is' : 'are'} flagged: ${kinds.join(', ')}.`
   return words === 0 ? head : `${head} Also, ${wordsSaid}.`
 }
 

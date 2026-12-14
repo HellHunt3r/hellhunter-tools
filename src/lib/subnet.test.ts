@@ -112,8 +112,9 @@ describe('addresses', () => {
 describe('formatCount', () => {
   it('groups digits and shows huge powers of two', () => {
     expect(formatCount(256n)).toBe('256')
-    expect(formatCount(16_777_216n)).toBe('16,777,216')
-    expect(formatCount(1n << 64n)).toBe('18,446,744,073,709,551,616 (2^64)')
+    expect(formatCount(16_777_216n, 'point')).toBe('16,777,216')
+    expect(formatCount(16_777_216n, 'comma')).toBe('16.777.216')
+    expect(formatCount(1n << 64n, 'point')).toBe('18,446,744,073,709,551,616 (2^64)')
     expect(formatCount(254n)).toBe('254')
   })
 })

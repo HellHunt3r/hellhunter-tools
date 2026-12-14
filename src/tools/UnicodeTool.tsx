@@ -5,6 +5,7 @@ import { CopyButton } from '../components/CopyButton'
 import { Explanation } from '../components/Explanation'
 import { TextBox } from '../components/TextBox'
 import { clean, codePoint, describe, inspect, KINDS, MOST, summarize, utf8Hex, type Char, type Flag, type Kind } from '../lib/unicode'
+import { grouped } from '../lib/notation'
 
 const cp = String.fromCodePoint
 /** Written as numbers, so that this file holds no hidden character itself:
@@ -142,8 +143,8 @@ export function UnicodeTool() {
 
   const changes = cleaned.removed + cleaned.replaced
   const willDo = [
-    cleaned.removed > 0 ? `takes out ${cleaned.removed.toLocaleString('en-US')} hidden character${cleaned.removed === 1 ? '' : 's'}` : '',
-    cleaned.replaced > 0 ? `turns ${cleaned.replaced.toLocaleString('en-US')} unusual space${cleaned.replaced === 1 ? ' into a normal one' : 's into normal ones'}` : '',
+    cleaned.removed > 0 ? `takes out ${grouped(cleaned.removed)} hidden character${cleaned.removed === 1 ? '' : 's'}` : '',
+    cleaned.replaced > 0 ? `turns ${grouped(cleaned.replaced)} unusual space${cleaned.replaced === 1 ? ' into a normal one' : 's into normal ones'}` : '',
   ].filter(Boolean)
 
   return (
@@ -169,7 +170,7 @@ export function UnicodeTool() {
       </p>
       {found?.cut && (
         <p className="mt-1 mb-0 text-sm text-text-muted">
-          The text is long: its first {MOST.toLocaleString('en-US')} characters were looked at. The cleaned copy covers all of it.
+          The text is long: its first {grouped(MOST)} characters were looked at. The cleaned copy covers all of it.
         </p>
       )}
 
@@ -195,8 +196,8 @@ export function UnicodeTool() {
                   <span className="font-mono">{codePoint(char.code)}</span>
                   <span>{flag.name}</span>
                   <span className="text-text-muted">
-                    {count === 1 ? 'once' : `${count.toLocaleString('en-US')} times`}, {count === 1 ? '' : 'first '}in line {char.line} at character{' '}
-                    {(char.index + 1).toLocaleString('en-US')}
+                    {count === 1 ? 'once' : `${grouped(count)} times`}, {count === 1 ? '' : 'first '}in line {char.line} at character{' '}
+                    {grouped(char.index + 1)}
                   </span>
                 </div>
                 <p className="mt-1.5 mb-0 text-text-muted">{flag.reason}</p>
@@ -234,7 +235,7 @@ export function UnicodeTool() {
           <div className="mt-6 mb-1.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
             <h2 className="m-0 text-sm font-normal text-text-muted">
               Every character
-              {rows.length > SHOWN_ROWS && ` (the first ${SHOWN_ROWS.toLocaleString('en-US')} of ${rows.length.toLocaleString('en-US')})`}
+              {rows.length > SHOWN_ROWS && ` (the first ${grouped(SHOWN_ROWS)} of ${grouped(rows.length)})`}
             </h2>
             <Checkbox label="Only the flagged ones" checked={onlyFlagged} onChange={setFlaggedChoice} />
           </div>

@@ -112,8 +112,9 @@ describe('formatBytes', () => {
   it('picks the unit that fits', () => {
     expect(formatBytes(0)).toBe('0 bytes')
     expect(formatBytes(1023)).toBe('1023 bytes')
-    expect(formatBytes(1536)).toBe('1.5 KB')
+    expect(formatBytes(1536, 'point')).toBe('1.5 KB')
+    expect(formatBytes(1536, 'comma')).toBe('1,5 KB')
     expect(formatBytes(50 * 1024 * 1024)).toBe('50 MB')
-    expect(formatBytes(1.4 * 1024 ** 3)).toBe('1.4 GB')
+    expect(formatBytes(1.4 * 1024 ** 3, 'point')).toBe('1.4 GB')
   })
 })

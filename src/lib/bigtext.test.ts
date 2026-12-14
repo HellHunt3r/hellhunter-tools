@@ -19,6 +19,7 @@ describe('beginning', () => {
 describe('size', () => {
   it('names the size in kB or MB', () => {
     expect(size('x'.repeat(512_000))).toBe('512 kB')
-    expect(size('x'.repeat(3_200_000))).toBe('3.2 MB')
+    expect(size('x'.repeat(3_200_000), 'point')).toBe('3.2 MB')
+    expect(size('x'.repeat(3_200_000), 'comma')).toBe('3,2 MB')
   })
 })

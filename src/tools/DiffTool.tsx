@@ -11,6 +11,7 @@ import { saveText } from '../lib/download'
 import { remarks, splitLines, summary, unified, type Block, type Compared, type Lines, type Part } from '../lib/diff'
 import type { DiffReply, DiffRequest } from '../lib/diff.worker'
 import { formatJson } from '../lib/json'
+import { grouped } from '../lib/notation'
 
 const EXAMPLE = {
   left: `server {
@@ -172,7 +173,7 @@ function Fold({ count, onOpen }: { count: number; onOpen: () => void }) {
     <tr>
       <td colSpan={4} className="bg-surface-2 px-2 py-1 text-center font-display text-sm text-text-muted">
         <button type="button" onClick={onOpen} className="cursor-pointer border-0 bg-transparent p-0 text-sm text-accent hover:underline">
-          Show {count.toLocaleString('en-US')} unchanged lines
+          Show {grouped(count)} unchanged lines
         </button>
       </td>
     </tr>
@@ -487,7 +488,7 @@ export function DiffTool() {
           </div>
           {cut && (
             <p className="mt-2 mb-0 text-sm text-text-muted">
-              The comparison is long: its first {ROWS.toLocaleString('en-US')} lines are shown. The copy and the download
+              The comparison is long: its first {grouped(ROWS)} lines are shown. The copy and the download
               have all of it.
             </p>
           )}

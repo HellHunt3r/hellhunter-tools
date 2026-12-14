@@ -150,6 +150,26 @@ These follow from the site's promises and its Content Security Policy
   first. An answer in words has a box that is there from the start. When
   the result comes, or the input stops making sense, nothing above or
   beside it moves.
+- **A tool that reads or writes a number with a decimal part offers both
+  notations** (the Unit converter): `1,234.5`, with a point as the decimal
+  mark, and `1.234,5`, with a comma, because `1.000` is one in the first and
+  a thousand in the second. The tool puts `MarkChoice` among its options,
+  starts it with `localMark()` (`src/lib/notation.ts`), the notation of the
+  browser's language, and passes the choice to `parseAmount` and
+  `formatAmount` (`src/lib/units.ts`), which read and write in it. A grouped amount says
+  how it was read ("Read as 1000."); one that looks like the other notation
+  is refused with a line that names the decimal mark in use, never guessed
+  at. Answers carry no sign between thousands, so they can be copied
+  anywhere. The choice is not stored. Not for a technical format with one
+  notation of its own (Unix time is written with a point everywhere), and
+  not for whole numbers or for counts in a sentence.
+- **A number that is only shown follows the browser's notation, without a
+  control**: a count ("16,777,216 addresses", "1,234 lines") goes through
+  `grouped`, a size with a decimal place ("1.4 GB") through `fixed`, both in
+  `src/lib/notation.ts`. A German browser then reads 16.777.216 and 1,4 GB.
+  No number is written with `toLocaleString` or a bare `toFixed`, which
+  would fix one notation for everybody. A value that is copied into a
+  program (an address, a hash, a Unix time) is never grouped.
 - **Explanations past one sentence go in a closed "How it works"
   disclosure** (`Explanation`). At most one sentence is shown; the rest is
   kept, not deleted, and opens on request.
@@ -214,6 +234,8 @@ In `src/components/`:
 - `StatusLine`: the kept line under a box or result.
 - `Actions`: a row of buttons under a result.
 - `CopyButton`: goes with the output it copies.
+- `MarkChoice`: the choice between `1,234.5` and `1.234,5`, described
+  above.
 - `ZoneSelect`: a choice of time zone, with the zones of `zoneChoices`.
 - `Command`: a command to copy into a terminal. On a tool page one line
   is a row with its Copy button at the end. Inside a card of a text page

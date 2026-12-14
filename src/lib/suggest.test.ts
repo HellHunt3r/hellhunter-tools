@@ -36,7 +36,7 @@ describe('the page suggested for an address without one', () => {
   it('completes the start of an address, and cuts what follows one', () => {
     expect(path('/pass')).toBe('/password')
     expect(path('/uuid-generator')).toBe('/uuid')
-    expect(path('/uni')).toBe('/unicode')
+    expect(path('/unic')).toBe('/unicode')
   })
 
   it('suggests the pages that are not tools', () => {

@@ -6,6 +6,7 @@
 import { sha1 } from '@noble/hashes/legacy.js'
 import { sha256, sha384, sha512 } from '@noble/hashes/sha2.js'
 import { bytesToHex } from './encoding.ts'
+import { fixed, localMark, type Mark } from './notation'
 
 export type Algorithm = 'sha256' | 'sha384' | 'sha512' | 'sha1'
 
@@ -105,7 +106,7 @@ export function compareExpected(expected: string, results: Partial<Record<Algori
 }
 
 /** "1.4 GB", "512 bytes": a file size in the unit that fits, powers of 1024. */
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number, mark: Mark = localMark()): string {
   const units = ['bytes', 'KB', 'MB', 'GB', 'TB']
   let value = bytes
   let unit = 0
@@ -113,5 +114,5 @@ export function formatBytes(bytes: number): string {
     value /= 1024
     unit++
   }
-  return `${unit === 0 ? value : value.toFixed(value < 10 ? 1 : 0)} ${units[unit]}`
+  return `${unit === 0 ? value : fixed(value, value < 10 ? 1 : 0, mark)} ${units[unit]}`
 }

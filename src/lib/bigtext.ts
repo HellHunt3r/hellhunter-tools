@@ -4,6 +4,8 @@
  * key press then takes a second. Above LARGE characters a box shows only
  * the beginning; the whole text is still read, copied and downloaded. */
 
+import { fixed, localMark, type Mark } from './notation'
+
 export const LARGE = 300_000
 const SHOWN = 100_000
 
@@ -15,6 +17,6 @@ export function beginning(text: string): string {
 }
 
 /** "512 kB" or "3.2 MB", counted in characters. */
-export function size(text: string): string {
-  return text.length < 1_000_000 ? `${Math.round(text.length / 1000)} kB` : `${(text.length / 1_000_000).toFixed(1)} MB`
+export function size(text: string, mark: Mark = localMark()): string {
+  return text.length < 1_000_000 ? `${Math.round(text.length / 1000)} kB` : `${fixed(text.length / 1_000_000, 1, mark)} MB`
 }
