@@ -3,6 +3,7 @@ import { Button } from '../components/Button'
 import { CopyButton } from '../components/CopyButton'
 import { Explanation } from '../components/Explanation'
 import { SelectField, TextField } from '../components/Field'
+import { ZoneSelect } from '../components/ZoneSelect'
 import {
   dateToInstant,
   describeIn,
@@ -14,7 +15,7 @@ import {
   offsetSeconds,
   parseUnix,
   plainIn,
-  timeZones,
+  zoneChoices,
   UNITS,
   type Unit,
 } from '../lib/time'
@@ -25,13 +26,6 @@ const UNIT_OPTIONS: { value: UnitChoice; label: string }[] = [
   { value: 'auto', label: 'Automatic' },
   ...UNITS.map((u) => ({ value: u.unit, label: u.label })),
 ]
-
-/** A choice of time zone; `empty` is the text of a first entry that
- * chooses none. */
-function ZoneSelect({ label, value, onChange, zones, empty }: { label: string; value: string; onChange: (zone: string) => void; zones: string[]; empty?: string }) {
-  const options = [...(empty ? [{ value: '', label: empty }] : []), ...zones.map((zone) => ({ value: zone, label: zone }))]
-  return <SelectField mono label={label} value={value} onChange={onChange} options={options} />
-}
 
 function Row({ label, value, detail, copy = true }: { label: ReactNode; value: string; detail?: string; copy?: boolean }) {
   return (
@@ -56,12 +50,7 @@ interface Typed {
 const seconds = (ms: number) => Math.floor(ms / 1000)
 
 export function TimeTool() {
-  const zones = useMemo(() => {
-    const all = timeZones()
-    const local = localZone()
-    // A device can be set to a zone under a name the list does not use.
-    return all.includes(local) ? all : [...all, local]
-  }, [])
+  const zones = useMemo(() => zoneChoices(), [])
 
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {

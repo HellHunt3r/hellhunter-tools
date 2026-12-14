@@ -54,6 +54,18 @@ self.addEventListener('fetch', (event) => {
   else if (FILES.includes(url.pathname) || url.pathname.startsWith('/assets/')) event.respondWith(file(request))
 })
 
+// A notification of the timer (the Clock) that was shown through this
+// worker, as a phone's browser requires: a tap closes it and brings the
+// tab with the timer to the front.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window' })
+      .then((tabs) => tabs.find((tab) => new URL(tab.url).pathname.replace(/\/+$/, '') === '/clock')?.focus()),
+  )
+})
+
 async function page(request) {
   const fresh = fetch(request)
   const kept = await caches.match(PAGE, { cacheName: CACHE, ignoreVary: true })

@@ -21,6 +21,21 @@ These follow from the site's promises and its Content Security Policy
   A disclosure that simply opens is fine.
 - One dark theme. No gradients, no shadows, and no transparency other than
   a disabled control at 50 %.
+- No sound and no question from the browser, with one exception: the
+  Clock's timer beeps at its end and can show a notification. Both have a
+  switch on the page, the sound is made by the browser (no sound file), and
+  the browser asks about notifications only when the visitor ticks the box.
+  A sound that repeats (the timer's pop-up) ends by itself, after five
+  minutes.
+- Nothing opens over the page by itself, with one exception: the pop-up at
+  the end of the Clock's timer, which the visitor asked for by starting the
+  timer and can switch off. It is a `<dialog>` in the page, never the
+  browser's `alert()`, which would stop the page, and never a new window.
+- Nothing is stored in the browser. A tool whose settings are worth keeping
+  writes them into the address after the "#" (the Clock), which a browser
+  does not send to a server: the visitor bookmarks the page as they like
+  it. Only what differs from the default is written, so the plain address
+  is the plain page. What is typed as data never goes into the address.
 
 ## Voice
 
@@ -138,6 +153,17 @@ These follow from the site's promises and its Content Security Policy
 - **Explanations past one sentence go in a closed "How it works"
   disclosure** (`Explanation`). At most one sentence is shown; the rest is
   kept, not deleted, and opens on request.
+- **A value that changes by itself is not announced.** A running time
+  (the Clock) is plain text, never a live region: a screen reader would
+  read every second aloud. The line beside it that changes only when
+  something happens ("Ends at …", "Time is up") is the status. Such a
+  value changing is not motion; it still does not slide, fade or blink.
+- **A running time is read from the clock, not counted.** Ticks come from
+  `src/lib/ticker.ts`, which a browser does not slow down in a background
+  tab, and each one only says that time has passed.
+- **Full screen shows the display and its buttons alone** (the Clock), on
+  `bg`, with "Leave full screen" among the buttons, for a touch screen
+  without an Escape key.
 - **A `primary` button is used only where pressing a button produces the
   result** (Generate, Draw). Tools that update as you type have no primary
   button. There is at most one on a page.
@@ -188,6 +214,7 @@ In `src/components/`:
 - `StatusLine`: the kept line under a box or result.
 - `Actions`: a row of buttons under a result.
 - `CopyButton`: goes with the output it copies.
+- `ZoneSelect`: a choice of time zone, with the zones of `zoneChoices`.
 - `Command`: a command to copy into a terminal. On a tool page one line
   is a row with its Copy button at the end. Inside a card of a text page
   (`inset`), and for several lines, the box holds the command alone and

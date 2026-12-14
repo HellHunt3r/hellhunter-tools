@@ -2,10 +2,14 @@
 
 What changed on tools.hellhunter.dev, by release. Each release is one commit of the public repository, and the site shows this list at /changelog.
 
+## 2026-12-14
+
+- New tool: Clock, with a stopwatch and a timer
+
 ## 2026-12-13
 
 - Subnet: one calculator at a time, and a Copy button for every row
-- Subnet: the result table and the size controls are there before you type- #97⁠
+- Subnet: the result table and the size controls are there before you type⁠
 - Privacy page: a contents list and a Copy button for every command; a mistyped address suggests the closest tool
 
 ## 2026-12-11

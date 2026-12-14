@@ -116,6 +116,14 @@ export function localZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 }
 
+/** The zones a page offers to choose from: every zone the browser knows,
+ * and the device's own, which can go by a name that list does not use. */
+export function zoneChoices(): string[] {
+  const all = timeZones()
+  const local = localZone()
+  return all.includes(local) ? all : [...all, local]
+}
+
 const clocks = new Map<string, Intl.DateTimeFormat>()
 
 function clock(zone: string): Intl.DateTimeFormat {

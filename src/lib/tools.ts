@@ -9,7 +9,7 @@
 
 import { IP_ENDPOINTS } from './myip.ts'
 
-export const GROUPS = ['Generators', 'Network', 'Encode and convert', 'Text and data'] as const
+export const GROUPS = ['Generators', 'Network', 'Encode and convert', 'Text and data', 'Time'] as const
 export type Group = (typeof GROUPS)[number]
 
 export const TAGS = ['security', 'developer', 'web', 'linux', 'everyday'] as const
@@ -140,15 +140,6 @@ export const TOOLS: Tool[] = [
     ready: true,
   },
   {
-    slug: 'time',
-    name: 'Unix time',
-    summary: 'Convert between Unix time, dates and time zones, and see the Unix time now.',
-    group: 'Encode and convert',
-    tags: ['developer', 'linux'],
-    keywords: ['timestamp', 'epoch', 'timezone', 'date', 'utc', 'iso 8601', 'daylight saving', 'milliseconds'],
-    ready: true,
-  },
-  {
     slug: 'json',
     name: 'JSON and YAML',
     summary: 'Format, minify and check JSON and YAML, and convert one into the other.',
@@ -182,6 +173,24 @@ export const TOOLS: Tool[] = [
     group: 'Text and data',
     tags: ['security', 'developer'],
     keywords: ['code point', 'utf-8', 'bytes', 'invisible', 'hidden', 'zero width', 'bidi', 'trojan source', 'homoglyph', 'homograph', 'look-alike', 'cyrillic', 'clean'],
+    ready: true,
+  },
+  {
+    slug: 'clock',
+    name: 'Clock',
+    summary: 'A large clock with the date, a stopwatch and a timer, with the time in the tab’s title.',
+    group: 'Time',
+    tags: ['everyday', 'developer'],
+    keywords: ['stopwatch', 'timer', 'countdown', 'alarm', 'world clock', 'time zone', 'timezone', 'full screen', 'fullscreen', 'tab', 'laps', 'date', 'today'],
+    ready: true,
+  },
+  {
+    slug: 'time',
+    name: 'Unix time',
+    summary: 'Convert between Unix time, dates and time zones, and see the Unix time now.',
+    group: 'Time',
+    tags: ['developer', 'linux'],
+    keywords: ['timestamp', 'epoch', 'timezone', 'date', 'utc', 'iso 8601', 'daylight saving', 'milliseconds'],
     ready: true,
   },
 ]

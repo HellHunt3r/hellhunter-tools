@@ -8,6 +8,9 @@ export type Route =
   | { page: 'changelog' }
   | { page: 'notFound' }
 
+/** The site's name, the end of every page's title. */
+export const SITE_NAME = 'HellHunter Tools'
+
 /** The pages that are not tools. A tool must not take one of these slugs
  * (tools.test.ts checks). */
 export const PRIVACY_PATH = '/privacy'

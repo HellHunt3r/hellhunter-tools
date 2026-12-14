@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { Base64Tool } from './Base64Tool'
+import { ClockTool } from './ClockTool'
 import { DiffTool } from './DiffTool'
 import { HashTool } from './HashTool'
 import { IpTool } from './IpTool'
@@ -23,9 +24,10 @@ export const TOOL_PAGES: Record<string, ComponentType> = {
   password: PasswordTool,
   random: RandomTool,
   subnet: SubnetTool,
-  time: TimeTool,
   json: JsonTool,
   regex: RegexTool,
   diff: DiffTool,
   unicode: UnicodeTool,
+  clock: ClockTool,
+  time: TimeTool,
 }

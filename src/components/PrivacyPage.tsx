@@ -223,6 +223,11 @@ export function PrivacyPage() {
             with your browser’s “Clear site data”, and the site works as before. A new version of the site replaces
             the entry.
           </p>
+          <p className="m-0">
+            The Clock keeps what you choose in the address, after the “#”: that part is not storage, and a browser does
+            not send it to a server. If you let its timer notify you, your browser remembers that you allowed it, in
+            its own settings for this site, where you can take it back.
+          </p>
         </Check>
 
         <Check id="third-parties">

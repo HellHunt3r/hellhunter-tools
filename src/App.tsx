@@ -6,10 +6,8 @@ import { Layout } from './components/Layout'
 import { NotFoundPage } from './components/NotFoundPage'
 import { PrivacyPage } from './components/PrivacyPage'
 import { ToolPage } from './components/ToolPage'
-import { ABOUT_TITLE, CHANGELOG_TITLE, PRIVACY_TITLE, resolveRoute } from './lib/routes'
+import { ABOUT_TITLE, CHANGELOG_TITLE, PRIVACY_TITLE, resolveRoute, SITE_NAME as SITE } from './lib/routes'
 import { TOOL_PAGES } from './tools'
-
-const SITE = 'HellHunter Tools'
 
 export default function App() {
   const route = resolveRoute(window.location.pathname)
