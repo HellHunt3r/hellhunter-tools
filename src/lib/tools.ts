@@ -131,6 +131,18 @@ export const TOOLS: Tool[] = [
     ready: true,
   },
   {
+    slug: 'url',
+    name: 'URL parser',
+    summary: 'Split a URL into scheme, host, port, path and fragment, with its query parameters decoded.',
+    group: 'Encode and convert',
+    tags: ['web', 'security', 'developer'],
+    keywords: [
+      'link', 'query string', 'parameters', 'params', 'decode', 'tracking', 'utm', 'redirect', 'punycode', 'idn',
+      'domain', 'hostname', 'uri', 'split', 'parts', 'homograph', 'phishing',
+    ],
+    ready: true,
+  },
+  {
     slug: 'hash',
     name: 'Hashes',
     summary: 'SHA checksums of text or a file, compared with the value you expect.',

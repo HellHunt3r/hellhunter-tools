@@ -14,12 +14,14 @@ import { SubnetTool } from './SubnetTool'
 import { TimeTool } from './TimeTool'
 import { UnicodeTool } from './UnicodeTool'
 import { UnitsTool } from './UnitsTool'
+import { UrlTool } from './UrlTool'
 import { UuidTool } from './UuidTool'
 
 /** The page of every ready tool, by slug (src/lib/tools.ts). */
 export const TOOL_PAGES: Record<string, ComponentType> = {
   uuid: UuidTool,
   base64: Base64Tool,
+  url: UrlTool,
   hash: HashTool,
   ip: IpTool,
   jwt: JwtTool,

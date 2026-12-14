@@ -232,6 +232,9 @@ In `src/components/`:
   selects.
 - `NumberField`: a whole number with a minus and a plus button.
 - `StatusLine`: the kept line under a box or result.
+- `Rows`: a result of fixed rows, each with its label, its value and its
+  own Copy button, or a dash while there is no value (Subnet, URL parser).
+  A remark after a value is not copied with it.
 - `Actions`: a row of buttons under a result.
 - `CopyButton`: goes with the output it copies.
 - `MarkChoice`: the choice between `1,234.5` and `1.234,5`, described

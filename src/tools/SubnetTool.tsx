@@ -7,6 +7,7 @@ import { Explanation } from '../components/Explanation'
 import { useFocusOnFinePointer } from '../components/hooks'
 import { fieldClass } from '../components/styles'
 import { NumberField } from '../components/NumberField'
+import { Rows, type Shown } from '../components/Rows'
 import { StatusLine } from '../components/StatusLine'
 import { BITS } from '../lib/ip'
 import { contains, formatCount, NETMASKS, prefixForHosts, spanning, subnet, type Containment, type Subnet } from '../lib/subnet'
@@ -83,37 +84,6 @@ const NO_DETAILS = empty([
 ])
 
 const NO_SPANNING = empty(['Network', 'Netmask', 'Network address', 'Broadcast address', 'Addresses in total'])
-
-/** A row as it is shown; null while there is no value for it yet. */
-type Shown = [label: string, value: string | null]
-
-/** A result as rows, each with its own Copy button. The button's cell keeps
- * room for "Copied", so the value beside it does not wrap anew when the
- * word appears. A row without a value shows a dash and no button, at the
- * height it has with one: nothing there looks like a result or can be
- * copied by mistake, and nothing moves when the values arrive. */
-function Rows({ rows, className }: { rows: Shown[]; className: string }) {
-  return (
-    <dl className={`mb-0 overflow-hidden rounded-lg border border-border ${className}`}>
-      {rows.map(([label, value]) => (
-        <div
-          key={label}
-          className="grid grid-cols-[1fr_auto] items-center gap-x-4 border-b border-border bg-surface px-3 py-2 last:border-b-0 sm:grid-cols-[14rem_1fr_auto]"
-        >
-          <dt className="text-sm text-text-muted">{label}</dt>
-          {value === null ? (
-            <dd className="col-start-1 m-0 text-sm text-text-muted sm:col-start-2">–</dd>
-          ) : (
-            <dd className="col-start-1 m-0 font-mono text-[13px] break-all sm:col-start-2 sm:text-sm">{value}</dd>
-          )}
-          <dd className="col-start-2 row-span-2 row-start-1 m-0 min-h-9.5 min-w-34 max-sm:min-h-11 sm:col-start-3 sm:row-span-1">
-            {value !== null && <CopyButton text={value} />}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
 
 export function SubnetTool() {
   const mainField = useFocusOnFinePointer<HTMLInputElement>()
