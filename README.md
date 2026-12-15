@@ -259,8 +259,9 @@ BUILD_COMMIT=$(git rev-parse HEAD) docker compose up --build -d
 ```
 
 The site is then on http://localhost:9080 (`TOOLS_PORT` picks another port).
-The container runs nginx as a normal user, with a read-only filesystem and no
-capabilities ([compose.yml](compose.yml)).
+The container runs nginx as a normal user, with a read-only filesystem, no
+capabilities and fixed bounds on memory, processes and the size of its log
+([compose.yml](compose.yml)).
 The site itself has no settings. In production it sits behind a web server
 that ends TLS: [docs/DEPLOY.md](docs/DEPLOY.md) has the steps, with example
 configurations for nginx and Apache.

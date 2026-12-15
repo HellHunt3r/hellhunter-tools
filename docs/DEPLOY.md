@@ -48,6 +48,24 @@ configuration. It runs as a normal user with a read-only filesystem and no
 capabilities, restarts with the server, and has no settings and no data to
 back up.
 
+The server is usually shared with other sites, so `compose.yml` also bounds
+what the container may take:
+
+| Bound | Value | In `compose.yml` |
+| --- | --- | --- |
+| Memory, with no swap on top | 128 MB | `mem_limit`, `memswap_limit` |
+| Processes | 64 | `pids_limit` |
+| The container's log | 3 files of 10 MB | `logging` |
+| `/tmp`, the only place it can write | 16 MB, counted as memory | `tmpfs` |
+| nginx workers | 2, not one per processor | `worker_processes` in `nginx/nginx.conf` |
+
+nginx serving static files stays far below all of them. To see what the
+running container has:
+
+```sh
+docker inspect --format '{{.HostConfig.Memory}} {{.HostConfig.PidsLimit}} {{.HostConfig.LogConfig}}' "$(docker compose ps -q tools)"
+```
+
 ## 3. The web server on the host
 
 Use the example that matches the server:
@@ -60,7 +78,13 @@ one certificate that covers the three names. Two things in them matter:
 
 - **The logs are kept here**, by the web server on the host, and they are
   what the privacy policy says they are (next part). The container writes
-  no access log, so nothing is logged twice.
+  no access log, so nothing is logged twice. What it does write is nginx's
+  error log, to the container's output, which Docker keeps in at most three
+  files of 10 MB (`docker compose logs tools`). A line there names the
+  address the request came from, which behind the proxy is the proxy's own.
+  Both examples refuse a request with a body over 1 KB themselves, so the
+  container's nginx, which would write an error line for each one, does not
+  see them.
 - **`X-Forwarded-For` is set by the proxy** for the two What's my IP names,
   and what a visitor sent under that name is dropped. The container answers
   with the address in that header and believes it only from private

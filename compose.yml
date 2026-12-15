@@ -17,11 +17,29 @@ services:
     # The image needs nothing but a place for nginx's pid and temporary files.
     read_only: true
     tmpfs:
-      - /tmp
+      # nginx keeps its pid file and, at most, a request body of a few KB here.
+      # Without a size a tmpfs may take half of the host's memory.
+      - /tmp:size=16m
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    # Bounds, because the server is shared with other sites: nginx serving
+    # static files needs a few MB of memory and a handful of processes
+    # (nginx/nginx.conf starts two workers). memswap_limit equal to mem_limit
+    # means no swap on top. src/lib/container.test.ts fails when one of them
+    # is removed, and scripts/check_bounds.sh reads them from the running
+    # container.
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 64
+    # The container's output is nginx's error log. Docker keeps it, here in
+    # at most three files of 10 MB, so it cannot fill the disk.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
       interval: 30s
