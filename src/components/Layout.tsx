@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BUILD_COMMIT, CONTACT_URL, PRIVACY_POLICY_URL, REPO_URL } from '../lib/build'
+import { BUILD_COMMIT, CONTACT_URL, PRIVACY_POLICY_URL, REPO_URL, TERMS_URL } from '../lib/build'
 import { TAP_LINK } from './styles'
 import { ToolSearch } from './ToolSearch'
 import { ABOUT_PATH, CHANGELOG_PATH, PRIVACY_PATH, PRIVACY_TITLE } from '../lib/routes'
@@ -7,7 +7,8 @@ import { ABOUT_PATH, CHANGELOG_PATH, PRIVACY_PATH, PRIVACY_TITLE } from '../lib/
 /** The frame every page shares: the site name and the links to the privacy
  * page (drawn as a pill, so it stands out), the about page and the source on
  * top; the promises, the commit the site was built from, and the links to
- * the privacy policy and the contact page on hellhunter.dev at the bottom.
+ * the privacy policy, the terms and the contact page on hellhunter.dev at
+ * the bottom.
  * Every page but the start page, which has the search on it, also carries
  * the tool search that "/" opens. */
 export function Layout({ children, home = false }: { children: ReactNode; home?: boolean }) {
@@ -60,11 +61,17 @@ export function Layout({ children, home = false }: { children: ReactNode; home?:
             What’s new
           </a>
         </p>
-        {/* A line of their own: these two leave the site, and on a narrow
+        {/* A line of their own: these three leave the site, and on a narrow
             screen the line above is full. */}
         <p className="mt-2 mb-0 max-sm:mt-0">
           <a href={PRIVACY_POLICY_URL} className={`text-accent ${TAP_LINK}`}>
             Privacy policy
+          </a>
+          {' · '}
+          {/* Shorter than the hit area on a narrow screen: centred in it, so
+              the gap is the same on both sides. */}
+          <a href={TERMS_URL} className={`text-accent max-sm:justify-center ${TAP_LINK}`}>
+            Terms
           </a>
           {' · '}
           <a href={CONTACT_URL} className={`text-accent ${TAP_LINK}`}>

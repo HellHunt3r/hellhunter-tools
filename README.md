@@ -55,8 +55,9 @@ that is never sent.
 
 What the log holds for each request, and after how many days it is deleted,
 is in the [privacy policy on hellhunter.dev](https://hellhunter.dev/privacy/#logs),
-which is valid for this site too; the foot of every page links to it and to
-the [contact page](https://hellhunter.dev/contact/). The example
+which is valid for this site too; the foot of every page links to it, to the
+[terms](https://hellhunter.dev/terms/) and to the
+[contact page](https://hellhunter.dev/contact/). The example
 configurations in [deploy/](deploy/) write exactly those fields and delete
 the log after that time ([docs/DEPLOY.md](docs/DEPLOY.md)).
 
@@ -114,8 +115,8 @@ by this: `fetch('/')` from a page is still refused.
 
 What a policy cannot do: stop a plain link to another site. The only links
 that leave the site are the ones to this repository and to the privacy
-policy and the contact page on hellhunter.dev, and none of them carries
-anything you entered.
+policy, the terms and the contact page on hellhunter.dev, and none of them
+carries anything you entered.
 
 ## Written with AI
 

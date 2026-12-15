@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { BUILD_COMMIT, CONTACT_URL, PRIVACY_POLICY_URL, REPO_URL, SERVER_LOGS_URL } from '../lib/build'
+import { BUILD_COMMIT, CONTACT_URL, PRIVACY_POLICY_URL, REPO_URL, SERVER_LOGS_URL, TERMS_URL } from '../lib/build'
 import { POLICY, WORKER_POLICY } from '../lib/policy'
 import { PRIVACY_TITLE } from '../lib/routes'
 import { serverTools } from '../lib/tools'
@@ -203,6 +203,10 @@ export function PrivacyPage() {
             source code and to the{' '}
             <a href={PRIVACY_POLICY_URL} className="text-accent">
               privacy policy
+            </a>
+            , the{' '}
+            <a href={TERMS_URL} className="text-accent">
+              terms
             </a>{' '}
             and the{' '}
             <a href={CONTACT_URL} className="text-accent">
@@ -249,8 +253,8 @@ export function PrivacyPage() {
             </li>
           </Steps>
           <p className="m-0">
-            If you follow a link to the source code, or to the privacy policy or the contact page on hellhunter.dev, the
-            site it leads to sees your request, as with any link. It is not told which page you came from: this site
+            If you follow a link to the source code, or to the privacy policy, the terms or the contact page on hellhunter.dev,
+            the site it leads to sees your request, as with any link. It is not told which page you came from: this site
             sends the header <code>Referrer-Policy: no-referrer</code>, which you can read next to the policy above.
           </p>
         </Check>
