@@ -1,5 +1,5 @@
 # Runs the site in its container, on http://localhost:9080.
-#   BUILD_COMMIT=$(git rev-parse HEAD) docker compose up --build -d
+#   BUILD_COMMIT=$(git rev-parse HEAD) OS_UPDATES_DATE=$(date -u +%F) docker compose up --build -d
 # In production the container sits behind the reverse proxy, which ends TLS;
 # only the proxy needs to reach it. Inside the container nginx listens on 8080;
 # on the host the port is 9080, because 8080 is so often taken.
@@ -9,6 +9,9 @@ services:
       context: .
       args:
         BUILD_COMMIT: ${BUILD_COMMIT:-}
+        # Today's date in UTC: the first build of a day refreshes the image's
+        # operating system packages (see the Dockerfile).
+        OS_UPDATES_DATE: ${OS_UPDATES_DATE:-}
     image: hellhunter-tools:latest
     restart: unless-stopped
     ports:

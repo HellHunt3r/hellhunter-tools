@@ -22,7 +22,17 @@ FROM docker.io/library/nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048e
 
 # Security fixes for the base image's packages that came out after it was
 # built (the image scan fails on a high or critical finding with a fix).
-RUN apk upgrade --no-cache \
+# Docker would keep this step's result for as long as the lines above it stay
+# the same, and an image built weeks later would have the packages of the
+# first day. So the day's date comes in as an argument: a new date runs the
+# step again, and the stage above stays cached. The date stays in the image,
+# where a running container can be asked for it:
+#   docker build --build-arg OS_UPDATES_DATE=$(date -u +%F) .
+#   docker compose exec tools cat /etc/os-updates-date
+# Without the argument the file is empty, which scripts/verify.sh refuses.
+ARG OS_UPDATES_DATE=""
+RUN printf '%s\n' "$OS_UPDATES_DATE" > /etc/os-updates-date \
+ && apk upgrade --no-cache \
  && adduser -D -H -u 1001 appuser \
  && rm /etc/nginx/conf.d/default.conf
 

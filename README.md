@@ -255,10 +255,12 @@ for a vulnerability does not wait the seven days.
 ## Running it in a container
 
 ```sh
-BUILD_COMMIT=$(git rev-parse HEAD) docker compose up --build -d
+BUILD_COMMIT=$(git rev-parse HEAD) OS_UPDATES_DATE=$(date -u +%F) docker compose up --build -d
 ```
 
 The site is then on http://localhost:9080 (`TOOLS_PORT` picks another port).
+`OS_UPDATES_DATE` makes the first build of a day install the newest fixes
+for the image's operating system packages.
 The container runs nginx as a normal user, with a read-only filesystem, no
 capabilities and fixed bounds on memory, processes and the size of its log
 ([compose.yml](compose.yml)).

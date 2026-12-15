@@ -38,11 +38,12 @@ On the server, with Docker and its compose plugin installed:
 ```sh
 git clone https://github.com/HellHunt3r/tools.git
 cd tools
-BUILD_COMMIT=$(git rev-parse HEAD) docker compose up --build --detach --wait
+BUILD_COMMIT=$(git rev-parse HEAD) OS_UPDATES_DATE=$(date -u +%F) docker compose up --build --detach --wait
 ```
 
 This builds the image from the checked-out commit, starts the container and
-returns once its health check passes. The container listens on
+returns once its health check passes. `OS_UPDATES_DATE` is today's date in
+UTC; [Updating](#updating) says what it is for. The container listens on
 `127.0.0.1:9080`; set `TOOLS_PORT` to use another port, here and in the proxy
 configuration. It runs as a normal user with a read-only filesystem and no
 capabilities, restarts with the server, and has no settings and no data to
@@ -175,7 +176,7 @@ tail -n 1 /var/log/apache2/hellhunter-tools/access.log    # or /var/log/nginx/..
 
 ```sh
 git pull --ff-only
-BUILD_COMMIT=$(git rev-parse HEAD) docker compose up --build --detach --wait
+BUILD_COMMIT=$(git rev-parse HEAD) OS_UPDATES_DATE=$(date -u +%F) docker compose up --build --detach --wait
 ```
 
 This fetches the newest commit, builds the image and replaces the container;
@@ -185,6 +186,28 @@ site then names the new commit.
 
 The public repository gets one commit per release, so the newest commit of
 its `main` branch is the newest release.
+
+### The image's operating system packages
+
+The image is built on an nginx image of a fixed version, and the build then
+installs the security fixes that came out for its packages since
+(`apk upgrade` in the `Dockerfile`). Docker keeps the result of a build step
+and uses it again for as long as nothing in front of the step changes, so
+without help an image built weeks later would still have the packages of the
+first day. `OS_UPDATES_DATE` is that help: the date goes into the build in
+front of the step, so the first build of a day runs it again, and later
+builds of the same day reuse it.
+
+The image keeps the date, and a running container says from which day its
+packages are:
+
+```sh
+docker compose exec tools cat /etc/os-updates-date
+```
+
+An empty answer means the image was built without `OS_UPDATES_DATE`. The
+date is not served by the site. To refresh the packages without a new
+release, run the update command again on another day.
 
 ### How an update reaches visitors
 

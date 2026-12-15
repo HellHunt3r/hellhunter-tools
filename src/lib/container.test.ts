@@ -3,8 +3,10 @@ import { parse } from 'yaml'
 // The container's configuration as text (Vite's ?raw), so the test needs no file access.
 import composeText from '../../compose.yml?raw'
 import nginx from '../../nginx/nginx.conf?raw'
+import dockerfile from '../../Dockerfile?raw'
 
 interface Service {
+  build?: { args?: Record<string, string> }
   mem_limit?: string
   memswap_limit?: string
   pids_limit?: number
@@ -39,5 +41,23 @@ describe('the container’s bounds', () => {
 
   it('starts a fixed number of nginx workers', () => {
     expect(nginx).toMatch(/^worker_processes \d+;$/m)
+  })
+})
+
+// Docker reuses the result of the package upgrade until a line above it
+// changes. The day's date as a build argument in front of it makes the first
+// build of a day run it again.
+describe('the image’s operating system packages', () => {
+  it('gets the day’s date from compose.yml as a build argument', () => {
+    expect(service.build?.args?.OS_UPDATES_DATE).toBe('${OS_UPDATES_DATE:-}')
+  })
+
+  it('takes the date in the serving stage, in front of the upgrade, and keeps it', () => {
+    const serving = dockerfile.slice(dockerfile.lastIndexOf('\nFROM '))
+    const argument = serving.search(/^ARG OS_UPDATES_DATE\b/m)
+    const upgrade = serving.indexOf('apk upgrade')
+    expect(argument).toBeGreaterThan(-1)
+    expect(upgrade).toBeGreaterThan(argument)
+    expect(serving).toMatch(/^RUN printf '%s\\n' "\$OS_UPDATES_DATE" > \/etc\/os-updates-date/m)
   })
 })
