@@ -50,6 +50,12 @@ These follow from the site's promises and its Content Security Policy
   wrong.
 - No emoji. Typographic quotes and apostrophes (“ ” ’) and a real ellipsis
   (…).
+- The privacy policy and the contact page are on hellhunter.dev and are
+  valid for this site; the foot of every page links to both
+  (`src/lib/build.ts`). This site does not say a second time what the server
+  logs or for how long: "Privacy and how to check it" links to the policy.
+  Should the site ever need a legal notice, it is a redirect to
+  hellhunter.dev's, not a page of its own.
 - A tool page does not repeat the promise that nothing is sent or stored;
   the footer says it on every page. A point about privacy that belongs to
   one tool stays, such as "a JWT is a credential".

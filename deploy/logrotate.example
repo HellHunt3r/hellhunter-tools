@@ -1,0 +1,57 @@
+# Deletes the site's access log and error log on the server after 30 days,
+# the time the privacy policy names (https://hellhunter.dev/privacy/#logs).
+# One file per day: today's, and the 30 days before it with their date in
+# the name. An entry is deleted 30 days after its day ends.
+#
+# `ifempty` matters: logrotate deletes old files only when it rotates, so a
+# log that stays empty for a while (the error log) must be rotated all the
+# same, or the file before the quiet time would outlive the 30 days.
+#
+# Install: copy to /etc/logrotate.d/hellhunter-tools and keep the part for
+# the web server in use (the other one does no harm: its folder is missing).
+# Try it without changing anything:
+#   logrotate --debug /etc/logrotate.d/hellhunter-tools
+# logrotate itself runs once a day on a usual server (systemctl status
+# logrotate.timer, or /etc/cron.daily/logrotate). See docs/DEPLOY.md.
+#
+# The logs are in a folder of their own (deploy/host-*.conf.example) because
+# the server's own rules are for /var/log/apache2/*.log and
+# /var/log/nginx/*.log, and a file may be in one rule only.
+
+# Apache
+/var/log/apache2/hellhunter-tools/*.log {
+  daily
+  rotate 30
+  maxage 30
+  dateext
+  dateyesterday
+  missingok
+  ifempty
+  compress
+  delaycompress
+  create 640 root adm
+  sharedscripts
+  postrotate
+    # Apache keeps writing to the old file until it is told to open the new one.
+    if systemctl is-active --quiet apache2; then systemctl reload apache2; fi
+  endscript
+}
+
+# nginx
+/var/log/nginx/hellhunter-tools/*.log {
+  daily
+  rotate 30
+  maxage 30
+  dateext
+  dateyesterday
+  missingok
+  ifempty
+  compress
+  delaycompress
+  create 640 www-data adm
+  sharedscripts
+  postrotate
+    # nginx keeps writing to the old file until it is told to open the new one.
+    if [ -f /run/nginx.pid ]; then kill -USR1 "$(cat /run/nginx.pid)"; fi
+  endscript
+}

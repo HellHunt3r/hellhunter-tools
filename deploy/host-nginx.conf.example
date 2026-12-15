@@ -10,12 +10,37 @@
 # tools.example.com everywhere, link it into sites-enabled, then get one
 # certificate for the three names:
 #   certbot certonly --nginx -d tools.example.com -d ipv4.tools.example.com -d ipv6.tools.example.com
-# then `nginx -t` and `systemctl reload nginx`. See docs/DEPLOY.md.
+# create the folder for the logs:
+#   install -d -m 750 -o www-data -g adm /var/log/nginx/hellhunter-tools
+# then `nginx -t` and `systemctl reload nginx`. Install
+# deploy/logrotate.example as well: it deletes the logs after 30 days. See
+# docs/DEPLOY.md.
+
+# The logs. The privacy policy (https://hellhunter.dev/privacy/#logs) names
+# what is logged and for how long, so both logs are set here and not left to
+# the server's defaults:
+#   - The access log holds the time, the visitor's address, the request
+#     line, the status, the size of the answer, how long it took (in
+#     seconds) and the browser's user agent. Not the page the visitor came
+#     from, which the usual "combined" format holds.
+#   - The error log's format cannot be set in nginx. A line about a failed
+#     request can name the page the visitor came from.
+#   - Both are in a folder of their own. The server's own rotation rule is
+#     for /var/log/nginx/*.log and keeps the files for another time; a file
+#     may be in one rule only, and deploy/logrotate.example is the one for
+#     this folder.
+# The container keeps no log of its own, so nothing is logged twice. A tool
+# that reads the access log, such as fail2ban, needs a filter for this
+# format.
+log_format hellhunter_tools '$time_iso8601 $remote_addr "$request" $status $body_bytes_sent '
+                            '$request_time "$http_user_agent"';
 
 server {
   listen 80;
   listen [::]:80;
   server_name tools.example.com ipv4.tools.example.com ipv6.tools.example.com;
+  access_log /var/log/nginx/hellhunter-tools/access.log hellhunter_tools;
+  error_log  /var/log/nginx/hellhunter-tools/error.log;
   return 301 https://$host$request_uri;
 }
 
@@ -39,9 +64,8 @@ server {
   server_tokens off;
   client_max_body_size 1k;
 
-  # Requests are written to nginx's normal access log (the server's default,
-  # usually /var/log/nginx/access.log), which is what tools such as fail2ban
-  # read. The container keeps no log of its own, so nothing is logged twice.
+  access_log /var/log/nginx/hellhunter-tools/access.log hellhunter_tools;
+  error_log  /var/log/nginx/hellhunter-tools/error.log;
 
   location / {
     proxy_pass http://127.0.0.1:9080;
@@ -70,6 +94,9 @@ server {
 
   server_tokens off;
   client_max_body_size 1k;
+
+  access_log /var/log/nginx/hellhunter-tools/access.log hellhunter_tools;
+  error_log  /var/log/nginx/hellhunter-tools/error.log;
 
   location / {
     proxy_pass http://127.0.0.1:9080;

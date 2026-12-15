@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
-import { BUILD_COMMIT, REPO_URL } from '../lib/build'
+import { BUILD_COMMIT, CONTACT_URL, PRIVACY_POLICY_URL, REPO_URL } from '../lib/build'
 import { TAP_LINK } from './styles'
 import { ToolSearch } from './ToolSearch'
 import { ABOUT_PATH, CHANGELOG_PATH, PRIVACY_PATH, PRIVACY_TITLE } from '../lib/routes'
 
 /** The frame every page shares: the site name and the links to the privacy
  * page (drawn as a pill, so it stands out), the about page and the source on
- * top; the promises and the commit the site was built from at the bottom.
+ * top; the promises, the commit the site was built from, and the links to
+ * the privacy policy and the contact page on hellhunter.dev at the bottom.
  * Every page but the start page, which has the search on it, also carries
  * the tool search that "/" opens. */
 export function Layout({ children, home = false }: { children: ReactNode; home?: boolean }) {
@@ -57,6 +58,17 @@ export function Layout({ children, home = false }: { children: ReactNode; home?:
           {' · '}
           <a href={CHANGELOG_PATH} className={`text-accent ${TAP_LINK}`}>
             What’s new
+          </a>
+        </p>
+        {/* A line of their own: these two leave the site, and on a narrow
+            screen the line above is full. */}
+        <p className="mt-2 mb-0 max-sm:mt-0">
+          <a href={PRIVACY_POLICY_URL} className={`text-accent ${TAP_LINK}`}>
+            Privacy policy
+          </a>
+          {' · '}
+          <a href={CONTACT_URL} className={`text-accent ${TAP_LINK}`}>
+            Contact
           </a>
         </p>
       </footer>

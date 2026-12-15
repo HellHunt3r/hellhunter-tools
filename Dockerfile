@@ -1,7 +1,13 @@
-# ── Stage 1: build the static site ──────────────────────────────
-FROM docker.io/library/node:22.23.5-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS builder
+# ── Node, and nothing else ──────────────────────────────────────
+# The build below starts from it, and compose.dev.yml runs npm in it during
+# development, so both use the same pinned image.
+FROM docker.io/library/node:22.24.0-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS node
 WORKDIR /app
-COPY package*.json ./
+
+# ── Stage 1: build the static site ──────────────────────────────
+FROM node AS builder
+# .npmrc goes in with the package files: it switches install scripts off.
+COPY package*.json .npmrc ./
 RUN npm ci
 COPY . .
 # The commit the site is built from, shown in the footer. There is no .git

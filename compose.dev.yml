@@ -1,0 +1,64 @@
+# npm for development, in a container: package code never runs on the
+# workstation itself, where it could read everything the user can (keys and
+# tokens included). The README has the commands.
+#   mkdir -p node_modules dist
+#   docker compose -f compose.dev.yml run --rm node npm ci
+#   docker compose -f compose.dev.yml run --rm node npm test
+#   docker compose -f compose.dev.yml up dev          http://localhost:9073
+#
+# What a container gets: the checkout to read, and two folders to write,
+# node_modules and dist. So nothing a package runs can change the source, the
+# scripts or .git. It runs as a normal user (the one with id 1000; another
+# with DEV_UID and DEV_GID), with a read-only filesystem and no capabilities.
+name: hellhunter-tools-dev
+
+x-node: &node
+  build:
+    context: .
+    target: node
+  image: hellhunter-tools-node:dev
+  user: "${DEV_UID:-1000}:${DEV_GID:-1000}"
+  working_dir: /app
+  environment:
+    # npm's cache and anything else a tool keeps at home: gone with the container.
+    HOME: /tmp
+    npm_config_update_notifier: "false"
+    # The commit the build writes into the site; there is no git in here.
+    BUILD_COMMIT: ${BUILD_COMMIT:-}
+  volumes:
+    - .:/app:ro
+    - ./node_modules:/app/node_modules
+    - ./dist:/app/dist
+  read_only: true
+  tmpfs:
+    - /tmp:exec
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  # One command: lint, tests, the build, npm ci.
+  node:
+    <<: *node
+    profiles: [run]
+
+  # The development server, with the page reloading on every change.
+  dev:
+    <<: *node
+    command: npm run dev -- --host 0.0.0.0
+    ports:
+      # Vite listens on 5173 in the container; on the host the port is 9073.
+      - "127.0.0.1:${DEV_PORT:-9073}:5173"
+
+  # Adding or updating a package: the one job that writes package.json and
+  # package-lock.json. npm itself does it; with install scripts off, no
+  # package code runs.
+  deps:
+    <<: *node
+    profiles: [run]
+    volumes:
+      - .:/app:ro
+      - ./node_modules:/app/node_modules
+      - ./package.json:/app/package.json
+      - ./package-lock.json:/app/package-lock.json

@@ -48,11 +48,17 @@ this repository ([nginx/site.conf](nginx/site.conf)), not a program.
 
 ### What the server sees
 
-Like any web server, the one in front of this site keeps an access log: the
-address a request came from, the time, the path, such as `/uuid`, and the
-name and version the browser gives. It is kept to protect the server and is
-not used for statistics or profiles. It cannot contain what you enter into a
-tool, because that is never sent.
+Like any web server, the one in front of this site keeps a log of the
+requests it gets. It is kept to protect the server and is not used for
+statistics or profiles. It cannot contain what you enter into a tool, because
+that is never sent.
+
+What the log holds for each request, and after how many days it is deleted,
+is in the [privacy policy on hellhunter.dev](https://hellhunter.dev/privacy/#logs),
+which is valid for this site too; the foot of every page links to it and to
+the [contact page](https://hellhunter.dev/contact/). The example
+configurations in [deploy/](deploy/) write exactly those fields and delete
+the log after that time ([docs/DEPLOY.md](docs/DEPLOY.md)).
 
 ### Check it yourself
 
@@ -107,7 +113,8 @@ and never sees what is entered into a tool. The pages' policy is unchanged
 by this: `fetch('/')` from a page is still refused.
 
 What a policy cannot do: stop a plain link to another site. The only links
-that leave the site are the ones to this repository, and none of them carries
+that leave the site are the ones to this repository and to the privacy
+policy and the contact page on hellhunter.dev, and none of them carries
 anything you entered.
 
 ## Written with AI
@@ -129,6 +136,9 @@ The setup is kept small, to keep maintenance low:
   site refers to no other host, and a smoke test of the running container.
   The image is scanned for known vulnerabilities, and Dependabot proposes
   updates.
+- Care with packages from npm, see [below](#packages-from-npm): no install
+  scripts, a waiting period for new releases, npm only in a container, and
+  a check of the locked packages in CI.
 - Two runtime dependencies besides React, each for a job the browser cannot
   do and that is too large to write well here:
   - [@noble/hashes](https://github.com/paulmillr/noble-hashes), for the hash
@@ -162,13 +172,26 @@ report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Working on it
 
+npm runs in a container ([compose.dev.yml](compose.dev.yml)), not on your
+machine itself; [Packages from npm](#packages-from-npm) says why. You need
+Docker with its compose plugin, and no Node.
+
 ```sh
-npm install
-npm run dev      # the site on http://localhost:5173
-npm test         # unit tests
-npm run lint
-npm run build    # type check and build into dist/
+mkdir -p node_modules dist     # once, so that the two folders are yours
+alias n='docker compose -f compose.dev.yml run --rm node'
+
+n npm ci                       # install what package-lock.json names
+n npm test                     # unit tests
+n npm run lint
+n npm run build                # type check and build into dist/
+docker compose -f compose.dev.yml up dev    # the site on http://localhost:9073
 ```
+
+The container can read the checkout and write `node_modules` and `dist`,
+nothing else. It runs as the user with id 1000; if `id -u` gives you another
+number, set `DEV_UID` and `DEV_GID`. After a change of the node image in the
+`Dockerfile`, `docker compose -f compose.dev.yml build` brings the container
+up to date.
 
 Adding a tool takes three steps: an entry in `src/lib/tools.ts`, a component
 in `src/tools/`, and a line in `src/tools/index.ts`. A test fails when the
@@ -187,6 +210,47 @@ section on the start page and decides which tools are offered under it as
 finds a tool by: topics that run across the groups, such as `security` or
 `linux`. Give a tool every tag that fits, and add a new tag
 only when several tools would carry it.
+
+## Packages from npm
+
+A package is other people's code that runs during the build and the tests,
+and a bad release of one is the most likely way for something malicious to
+get in. The aim is to miss no important update and to install no malicious
+one:
+
+- **No install scripts.** [.npmrc](.npmrc) has `ignore-scripts=true`, so no
+  package runs code while it is installed, in the image build, in CI and in
+  development alike. No package used here needs one. Should one ever need
+  it, it is named here with the reason, and its script is run for that
+  package alone (`npm rebuild <package> --ignore-scripts=false`).
+- **A waiting period.** Dependabot proposes a new release when it is seven
+  days old ([.github/dependabot.yml](.github/dependabot.yml)); a malicious
+  release is usually found and pulled before that. Security updates do not
+  wait.
+- **npm in a container only.** The site's image is built in a container
+  anyway. During development npm runs in the container of
+  [compose.dev.yml](compose.dev.yml), which sees the checkout read-only and
+  none of the rest of the machine: no keys, no tokens.
+- **Checked in CI.** A pull request fails when a locked package has a known
+  high or critical vulnerability (`npm audit --audit-level=high`) or lacks a
+  valid signature of the registry (`npm audit signatures`).
+- **Exact versions.** `package-lock.json` names every package with its
+  version and checksum, and `npm ci` installs exactly that.
+
+To add or update a package by hand, take a release that is at least seven
+days old, through the container. The `deps` service is the one that may
+write `package.json` and `package-lock.json`:
+
+```sh
+alias deps='docker compose -f compose.dev.yml run --rm deps'
+week_ago="$(date -u -d '7 days ago' +%Y-%m-%d)"     # macOS: date -u -v-7d +%Y-%m-%d
+
+deps npm install --before "$week_ago" some-package          # add
+deps npm update  --before "$week_ago" some-package          # update one
+```
+
+Then read what changed in `package-lock.json` before you commit it. A fix
+for a vulnerability does not wait the seven days.
 
 ## Running it in a container
 

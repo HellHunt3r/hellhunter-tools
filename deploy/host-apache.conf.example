@@ -12,12 +12,36 @@
 # replace tools.example.com everywhere, get one certificate for the three
 # names:
 #   certbot certonly --apache -d tools.example.com -d ipv4.tools.example.com -d ipv6.tools.example.com
+# create the folder for the logs:
+#   install -d -m 750 -o root -g adm /var/log/apache2/hellhunter-tools
 # then `a2ensite hellhunter-tools`, `apachectl configtest` and
-# `systemctl reload apache2`. See docs/DEPLOY.md.
+# `systemctl reload apache2`. Install deploy/logrotate.example as well: it
+# deletes the logs after 30 days. See docs/DEPLOY.md.
+
+# The logs. The privacy policy (https://hellhunter.dev/privacy/#logs) names
+# what is logged and for how long, so both logs are set here and not left to
+# the server's defaults:
+#   - The access log holds the time, the visitor's address, the request
+#     line, the status, the size of the answer, how long it took (in
+#     microseconds) and the browser's user agent. Not the page the visitor
+#     came from, which the usual "combined" format holds.
+#   - The error log is Apache's usual line without its last part, the page
+#     the visitor came from.
+#   - Both are in a folder of their own. The server's own rotation rule is
+#     for /var/log/apache2/*.log and keeps the files for another time; a file
+#     may be in one rule only, and deploy/logrotate.example is the one for
+#     this folder.
+# The container keeps no log of its own, so nothing is logged twice. A tool
+# that reads the access log, such as fail2ban, needs a filter for this
+# format.
+LogFormat "%{%Y-%m-%dT%H:%M:%S%z}t %a \"%r\" %>s %B %D \"%{User-Agent}i\"" hellhunter_tools
 
 <VirtualHost *:80>
   ServerName tools.example.com
   ServerAlias ipv4.tools.example.com ipv6.tools.example.com
+  CustomLog ${APACHE_LOG_DIR}/hellhunter-tools/access.log hellhunter_tools
+  ErrorLog  ${APACHE_LOG_DIR}/hellhunter-tools/error.log
+  ErrorLogFormat "[%{u}t] [%-m:%l] [pid %P:tid %T] %7F: %E: [client\ %a] %M"
   RewriteEngine On
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 </VirtualHost>
@@ -35,11 +59,9 @@
   # One year; add "; preload" only once you are sure about HTTPS for good.
   Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
 
-  # Requests are written to Apache's normal access log, which is what tools
-  # such as fail2ban read. The container keeps no log of its own, so nothing
-  # is logged twice. On a server where a virtual host without a log line
-  # logs nowhere, name the file here.
-  CustomLog ${APACHE_LOG_DIR}/hellhunter-tools-access.log combined
+  CustomLog ${APACHE_LOG_DIR}/hellhunter-tools/access.log hellhunter_tools
+  ErrorLog  ${APACHE_LOG_DIR}/hellhunter-tools/error.log
+  ErrorLogFormat "[%{u}t] [%-m:%l] [pid %P:tid %T] %7F: %E: [client\ %a] %M"
 
   LimitRequestBody 1024
   ProxyRequests Off
@@ -60,7 +82,9 @@
 
   Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
 
-  CustomLog ${APACHE_LOG_DIR}/hellhunter-tools-access.log combined
+  CustomLog ${APACHE_LOG_DIR}/hellhunter-tools/access.log hellhunter_tools
+  ErrorLog  ${APACHE_LOG_DIR}/hellhunter-tools/error.log
+  ErrorLogFormat "[%{u}t] [%-m:%l] [pid %P:tid %T] %7F: %E: [client\ %a] %M"
 
   LimitRequestBody 1024
   ProxyRequests Off

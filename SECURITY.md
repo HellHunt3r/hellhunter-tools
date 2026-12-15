@@ -3,7 +3,8 @@
 Please report it in private, not in public: open
 <https://github.com/HellHunt3r/tools/security/advisories/new>
 (the repository's Security tab, "Report a vulnerability"). You need a GitHub
-account for it. Only the maintainer sees the report.
+account for it. Only the maintainer sees the report. The site names the same
+way in <https://tools.hellhunter.dev/.well-known/security.txt>.
 
 What is of interest above all is anything that breaks a promise of the
 [README](README.md):

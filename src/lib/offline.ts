@@ -3,10 +3,14 @@
 
 /** The addresses the worker keeps, given every file of the build (paths
  * relative to the output folder, with forward slashes). All pages are the
- * same index.html, so one copy is kept, under "/". Sorted, so that the
- * same source gives the same worker, byte for byte. */
+ * same index.html, so one copy is kept, under "/". Nothing under
+ * /.well-known/ is kept: no page uses those files (security.txt is for
+ * people and programs that ask the server). Sorted, so that the same source
+ * gives the same worker, byte for byte. */
 export function offlineFiles(built: string[], worker = 'sw.js'): string[] {
-  const files = built.filter((path) => path !== worker && path !== 'index.html' && !path.endsWith('/index.html'))
+  const files = built.filter(
+    (path) => path !== worker && path !== 'index.html' && !path.endsWith('/index.html') && !path.startsWith('.well-known/'),
+  )
   return ['/', ...files.map((path) => `/${path}`).sort()]
 }
 

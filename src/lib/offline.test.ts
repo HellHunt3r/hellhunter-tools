@@ -8,6 +8,10 @@ describe('offlineFiles', () => {
     expect(offlineFiles(built)).toEqual(['/', '/assets/a.worker-c.js', '/assets/index-b.js', '/favicon.svg'])
   })
 
+  it('keeps nothing under /.well-known/', () => {
+    expect(offlineFiles([...built, '.well-known/security.txt'])).toEqual(offlineFiles(built))
+  })
+
   it('does not depend on the order the files were found in', () => {
     expect(offlineFiles([...built].reverse())).toEqual(offlineFiles(built))
   })

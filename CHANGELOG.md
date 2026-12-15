@@ -2,6 +2,10 @@
 
 What changed on tools.hellhunter.dev, by release. Each release is one commit of the public repository, and the site shows this list at /changelog.
 
+## 2026-12-15
+
+- Privacy policy and contact links at the foot of every page
+
 ## 2026-12-14
 
 - New tool: Clock, with a stopwatch and a timer

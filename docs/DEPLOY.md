@@ -58,14 +58,74 @@ Use the example that matches the server:
 Each file starts with its install steps, including the `certbot` command for
 one certificate that covers the three names. Two things in them matter:
 
-- **The access log is kept here**, by the web server on the host, in its
-  usual place, so that tools such as fail2ban can read it. The container
-  writes none, so nothing is logged twice. The README tells visitors that
-  this log exists.
+- **The logs are kept here**, by the web server on the host, and they are
+  what the privacy policy says they are (next part). The container writes
+  no access log, so nothing is logged twice.
 - **`X-Forwarded-For` is set by the proxy** for the two What's my IP names,
   and what a visitor sent under that name is dropped. The container answers
   with the address in that header and believes it only from private
   addresses, so its port must stay bound to `127.0.0.1`.
+
+### The logs
+
+The site has no privacy policy of its own: the foot of every page links to
+the one on hellhunter.dev, and <https://hellhunter.dev/privacy/#logs> says
+what the server logs and that the logs are deleted after 30 days. The server
+has to do what that page says, so the examples do not leave the logs to the
+web server's defaults:
+
+- **What is logged.** The access log has its own format with the time, the
+  visitor's IP address, the request line, the status, the size of the
+  answer, how long it took and the user agent:
+
+  ```
+  2026-12-15T16:40:40+0000 203.0.113.7 "GET /uuid HTTP/1.1" 200 1840 5523 "Mozilla/5.0 ..."
+  ```
+
+  The usual "combined" format is not used: it has no duration, and it holds
+  the page a visitor came from. Apache's error log gets a format without
+  that page too. nginx's error log format cannot be set, and a line about a
+  failed request can name it.
+- **Where.** In a folder of their own, `/var/log/apache2/hellhunter-tools/`
+  or `/var/log/nginx/hellhunter-tools/`, as `access.log` and `error.log`.
+  The install steps at the top of each example create the folder. The
+  server's own rotation rule is for `/var/log/apache2/*.log` (or
+  `nginx/*.log`) and keeps files for another time, and logrotate refuses a
+  file that two rules name.
+- **For how long.** [deploy/logrotate.example](../deploy/logrotate.example)
+  starts a new file every day and keeps 30 old ones:
+
+  ```sh
+  cp deploy/logrotate.example /etc/logrotate.d/hellhunter-tools
+  logrotate --debug /etc/logrotate.d/hellhunter-tools    # says what it would do, changes nothing
+  systemctl status logrotate.timer                       # logrotate itself runs once a day
+  ```
+
+  An entry is deleted 30 days after its day ends. The rule rotates an empty
+  log too (`ifempty`): logrotate deletes old files only when it rotates, so
+  without it a file from before a quiet time would stay.
+- **Who reads them.** A tool that reads the access log, such as fail2ban,
+  needs a filter for this format; the filters it brings expect "combined".
+
+A copy of the site under another name that keeps other fields or another
+time needs a privacy policy of its own that says so, and its own links in
+`src/lib/build.ts`.
+
+### Changing a server that already runs the site
+
+For a server set up before the logs had their own folder and format:
+
+1. Create the folder (the command at the top of the example).
+2. In the site's configuration, take over the format line and, in every
+   virtual host or server block, the two log lines (and for Apache the
+   `ErrorLogFormat` line) from the example.
+3. `apachectl configtest` (or `nginx -t`), then reload the web server.
+4. Install the logrotate file and try it with `--debug`, as above.
+5. Open the site once and read the last line of the new `access.log`: seven
+   fields, no address of another page.
+6. The old log files (`hellhunter-tools-access.log*`, or the site's lines in
+   the server's shared log) still hold the old format. Delete them once
+   they are 30 days old, or at once.
 
 ## 4. Check it
 
@@ -79,6 +139,13 @@ curl -s -H 'X-Forwarded-For: 203.0.113.7' https://ipv4.tools.example.com/   # st
 Then open the site, and What's my IP on it: both addresses appear when your
 connection has both. The footer of every page names the commit the site was
 built from.
+
+On the server, the last line of the access log is your request, with the
+fields named above and nothing else:
+
+```sh
+tail -n 1 /var/log/apache2/hellhunter-tools/access.log    # or /var/log/nginx/...
+```
 
 ## Updating
 
@@ -122,3 +189,14 @@ both in the `activate` handler, with `self.skipWaiting()` in `install`),
 remove the registration from `src/main.tsx`, and deploy. Do not remove
 `/sw.js` itself for a while: browsers that have the old worker ask for it,
 and only a new file at that address reaches them.
+
+## Once or twice a year: the end date of security.txt
+
+`/.well-known/security.txt` tells people who find a security problem where to
+report it. The format wants an end date (`Expires`), after which the file
+counts as out of date. Here it is a plain file,
+`public/.well-known/security.txt`, with a fixed date, so that the same source
+still gives the same files. The date is renewed by a commit: a test
+(`src/lib/securitytxt.test.ts`) fails once fewer than 60 days are left, and
+then `Expires` is set to about six months from that day and the site is
+released.

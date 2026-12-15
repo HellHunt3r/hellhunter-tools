@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { BUILD_COMMIT, REPO_URL } from '../lib/build'
+import { BUILD_COMMIT, CONTACT_URL, PRIVACY_POLICY_URL, REPO_URL, SERVER_LOGS_URL } from '../lib/build'
 import { POLICY, WORKER_POLICY } from '../lib/policy'
 import { PRIVACY_TITLE } from '../lib/routes'
 import { serverTools } from '../lib/tools'
@@ -78,7 +78,9 @@ function Steps({ children }: { children: ReactNode }) {
 }
 
 /** What the site promises, how a visitor can test each promise, and what
- * cannot be tested from outside. The README makes the same promises; the
+ * cannot be tested from outside. What the server logs and for how long is
+ * not said here a second time: the privacy policy on hellhunter.dev says
+ * it, and this page links there. The README makes the same promises; the
  * policy list comes from src/lib/policy.ts, which a test compares with the
  * web server's configuration. */
 export function PrivacyPage() {
@@ -198,7 +200,15 @@ export function PrivacyPage() {
           </dl>
           <p className="m-0">
             What a policy cannot stop is a plain link to another site. The only links that leave this site go to its
-            source code, and none of them carries anything you entered.
+            source code and to the{' '}
+            <a href={PRIVACY_POLICY_URL} className="text-accent">
+              privacy policy
+            </a>{' '}
+            and the{' '}
+            <a href={CONTACT_URL} className="text-accent">
+              contact page
+            </a>{' '}
+            on hellhunter.dev, and none of them carries anything you entered.
           </p>
         </Check>
 
@@ -239,9 +249,9 @@ export function PrivacyPage() {
             </li>
           </Steps>
           <p className="m-0">
-            If you follow a link to the source code, the site it leads to sees your request, as with any link. It is not
-            told which page you came from: this site sends the header <code>Referrer-Policy: no-referrer</code>, which
-            you can read next to the policy above.
+            If you follow a link to the source code, or to the privacy policy or the contact page on hellhunter.dev, the
+            site it leads to sees your request, as with any link. It is not told which page you came from: this site
+            sends the header <code>Referrer-Policy: no-referrer</code>, which you can read next to the policy above.
           </p>
         </Check>
 
@@ -329,10 +339,15 @@ export function PrivacyPage() {
       <Section id="server">
         <div className="flex flex-col gap-3 text-sm text-text-muted">
           <p className="m-0">
-            Like any web server, the one in front of this site keeps an access log. For each request it holds what every
-            web server is told: the address the request came from, the time, the path that was asked for, such as{' '}
-            <code>/uuid</code>, and the name and version your browser gives. The log is kept to protect the server. It
-            is not used for statistics or profiles.
+            Like any web server, the one in front of this site keeps a log of the requests it gets. The log is kept to
+            protect the server. It is not used for statistics or profiles.
+          </p>
+          <p className="m-0">
+            What it holds for each request, and after how many days it is deleted, is in the{' '}
+            <a href={SERVER_LOGS_URL} className="text-accent">
+              privacy policy on hellhunter.dev
+            </a>
+            , which is valid for this site too. Your rights and the way to reach the operator are there as well.
           </p>
           <p className="m-0">
             You cannot look into a server from outside, so this part you have to take on trust. What you can check is
